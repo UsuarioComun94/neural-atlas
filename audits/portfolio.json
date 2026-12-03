@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "site": "https://sites.google.com",
+  "scope": "https://sites.google.com/view/juanponzio/",
+  "date": "2026-12-02",
+  "complete": false,
+  "pages": [
+    {
+      "url": "https://sites.google.com/view/juanponzio/home",
+      "title": "Juan P. Ponzio",
+      "checked": [
+        "ATLAS-IFRAME",
+        "ONP-003"
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "url": "https://sites.google.com/view/juanponzio/home",
+      "rule": "ATLAS-IFRAME",
+      "label": "Contenido principal incrustado",
+      "category": "technical",
+      "severity": "medium",
+      "evidence": "El documento externo no expone H1 propios; el navegador sí muestra los proyectos y sus encabezados dentro de un iframe incrustado. Esto no verifica qué indexó Google.",
+      "recommendation": "Si querés mejorar su descubrimiento, evaluá texto descriptivo nativo fuera del iframe. Contrastá la página con Inspección de URLs antes de decidir.",
+      "source": "DOM del documento externo y del contenido renderizado"
+    },
+    {
+      "url": "https://sites.google.com/view/juanponzio/home",
+      "rule": "ONP-003",
+      "label": "Sin meta descripción en el documento externo",
+      "category": "onpage",
+      "severity": "low",
+      "evidence": "No se observó meta[name=description] en el contenedor público de Google Sites.",
+      "recommendation": "Verificá qué controles ofrece Google Sites y qué fragmento muestra Google. No cambiar el portfolio como parte del Atlas.",
+      "source": "DOM público del documento externo"
+    }
+  ],
+  "geo": [
+    {
+      "signal": "access",
+      "status": "observed",
+      "platform": "Reglas públicas de rastreo",
+      "date": "2026-12-02",
+      "source": "https://sites.google.com/robots.txt",
+      "evidence": "No se observó una exclusión general para la ruta del contenedor. El contenido incrustado se sirve desde otro origen; su acceso por bots y las citas quedan sin verificar."
+    }
+  ],
+  "notes": [
+    "La demo de SEO Auditor rechazó esta URL por exceder su límite de 512 KiB. Este informe usa una inspección pública separada y no sustituye la auditoría del motor.",
+    "No se verificó indexación, impresiones, Core Web Vitals ni citas generativas."
+  ]
+}
