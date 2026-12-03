@@ -4,7 +4,15 @@
 
 La 0.2 está en `main`, en el repositorio privado independiente. El SEO Auditor externo pasó 263 pruebas y detectó 24 de 24 fallos esperados en su fixture. El Atlas tiene 14 pruebas reproducibles que abarcan, entre otras cosas, los cruces, el histórico y la importación de una salida real de VICS. Se comprobó el portfolio en el navegador de solo lectura, pero esa inspección no prueba el renderizado de la app Atlas. La API limitada respondió HTTP 422 por tamaño para Google Sites. La evidencia y los límites están en [validación](docs/validacion.md).
 
-## Bloqueante para 1.0 (en orden)
+## Estado revisado (sin ejecutar pruebas)
+
+- **Construido en la 0.2:** interfaz local sin servidor; importación del JSON de la demo y del formato Atlas; tres cruces SEO; prioridad con evidencia y recomendación por URL; comparación histórica de dos informes; distinción entre rastreo, mención y cita en GEO; separación por ruta de proyectos de Google Sites.
+- **VICS:** hay una respuesta real del mini auditor. Permite revisión parcial y no equivale al rastreo completo. **Portfolio:** hay un informe de inspección pública; no se dispone de una salida del Auditor para esa página desde la demo. El camino de la 1.0 será documentar la inspección independiente como modo soportado para este caso, con alcance y limitaciones explícitos. El adaptador del motor completo puede venir después si se adopta ese modo; no se modifica el portfolio ni se amplía la demo.
+- **Fuentes sin medición:** el formato Atlas admite datos normalizados de indexación, búsqueda, rendimiento y GEO, pero no hay conectores activos desde el Atlas ni evidencia suficiente para poblar todas esas métricas en ambos sitios. La 1.0 no depende de nuevas conexiones. Dejar explícito qué quedó no medido y diferenciar una inspección puntual del estado de indexación.
+- **Documentación pendiente antes de congelar:** documentar los dos modos admitidos, el flujo de uso y la cobertura por fuente; dejar las limitaciones en el README y preparar el registro de cambios. El adaptador independiente se conserva; no se activa una conexión en vivo.
+- **Diferido por instrucción del dueño:** prueba de aceptación en navegador, reejecución del caso antes/después, contraste con métricas reales y regresión final. No se corrieron pruebas ni se marcó ninguna como aprobada en esta revisión. La versión sigue siendo 0.2 hasta completar los criterios de cierre.
+
+## Bloqueante para 1.0 (cuando se retomen las pruebas)
 
 | Paso | Trabajo restante | Criterio de aceptación |
 |---|---|---|
