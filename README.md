@@ -6,6 +6,10 @@ Proyecto independiente para convertir resultados de auditorías SEO en un grafo 
 
 Descargá [`index.html`](index.html) y abrilo en un navegador. No requiere dependencias o servidor. El ejemplo inicial es simulado. Probá **Simular corrección** y **Simular corrida parcial** o importá los JSON de [`examples/`](examples/). Los botones **Abrir auditoría VICS** y **Abrir auditoría Portfolio** muestran muestras reales de solo lectura. [Resultados y límites](docs/validacion.md). Ejecutá `node --test tests/atlas.test.mjs` para repetir las comprobaciones. También se puede importar un JSON guardado de la demo del SEO Auditor con su fecha, sin activar conexiones. [Formato Atlas JSON v1](docs/atlas-json-v1.md).
 
+### Arquitectura y contenido
+
+**Abrir auditoría VICS** muestra cinco decisiones editoriales con evidencia, fuentes y cómo comprobarlas. [Mapa de VICS](docs/arquitectura-vics.md). No es un resultado automático del rastreo ni reemplaza datos de búsqueda.
+
 ### Rendimiento local
 
 Después de abrir un informe real, agregá un reporte Lighthouse JSON para medir LCP de laboratorio por URL. No pide cuenta ni API. [Cómo ejecutarlo y cargarlo](docs/uso.md#lighthouse-local). El SEO Auditor se conserva como motor de rastreo; Katapulta queda como referencia manual opcional.

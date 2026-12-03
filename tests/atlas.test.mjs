@@ -100,3 +100,17 @@ test('entrada local Lighthouse agrega evidencia y preserva la válida si se carg
  assert.equal(get('lighthouse').disabled,true);
  assert.match(get('lab-results').textContent,/no medido/);
 });
+
+test('Arquitectura VICS: cinco decisiones y fuentes sin trasladarlas al portfolio o demo',()=>{
+ const {get}=app();
+ assert.equal(get('architecture').hidden,true);
+ get('vics').events.click();
+ assert.equal(get('architecture').hidden,false);
+ assert.equal(get('architecture-rows').children.length,5);
+ assert.match(get('architecture-limits').textContent,/Sin Search Console/);
+ assert.match(get('architecture-rows').textContent,/Posponer una landing separada/);
+ assert.match(get('architecture-rows').textContent,/Cómo comprobarlo/);
+ get('portfolio').events.click();
+ assert.equal(get('architecture').hidden,true);
+ assert.equal(get('architecture-rows').children.length,0);
+});
