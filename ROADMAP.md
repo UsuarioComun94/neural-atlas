@@ -2,7 +2,7 @@
 
 ## Punto de partida
 
-La 0.2 está en `main`, en el repositorio privado independiente. El SEO Auditor externo pasó 263 pruebas y detectó 24 de 24 fallos esperados en su fixture. El Atlas tiene 14 pruebas reproducibles que abarcan, entre otras cosas, los cruces, el histórico y la importación de una salida real de VICS. Se comprobó el portfolio en el navegador de solo lectura, pero esa inspección no prueba el renderizado de la app Atlas. La API limitada respondió HTTP 422 por tamaño para Google Sites. La evidencia y los límites están en [validación](docs/validacion.md).
+La candidata 0.3 está en `main`, en el repositorio privado independiente. El SEO Auditor externo pasó 263 pruebas y detectó 24 de 24 fallos esperados en su fixture. El Atlas tiene 14 pruebas reproducibles que abarcan, entre otras cosas, los cruces, el histórico y la importación de una salida real de VICS. Se comprobó el portfolio en el navegador de solo lectura, pero esa inspección no prueba el renderizado de la app Atlas. La API limitada respondió HTTP 422 por tamaño para Google Sites. La evidencia y los límites están en [validación](docs/validacion.md).
 
 ## Estado revisado (sin ejecutar pruebas)
 
@@ -10,7 +10,7 @@ La 0.2 está en `main`, en el repositorio privado independiente. El SEO Auditor 
 - **VICS:** hay una respuesta real del mini auditor. Permite revisión parcial y no equivale al rastreo completo. **Portfolio:** hay un informe de inspección pública; no se dispone de una salida del Auditor para esa página desde la demo. El camino de la 1.0 será documentar la inspección independiente como modo soportado para este caso, con alcance y limitaciones explícitos. El adaptador del motor completo puede venir después si se adopta ese modo; no se modifica el portfolio ni se amplía la demo.
 - **Fuentes sin medición:** el formato Atlas admite datos normalizados de indexación, búsqueda, rendimiento y GEO, pero no hay conectores activos desde el Atlas ni evidencia suficiente para poblar todas esas métricas en ambos sitios. La 1.0 no depende de nuevas conexiones. Dejar explícito qué quedó no medido y diferenciar una inspección puntual del estado de indexación.
 - **Documentación preparada:** los [dos modos de entrada, el flujo de uso, la cobertura y el registro de cambios](docs/uso.md) ya están escritos. Queda actualizar la documentación con resultados finales al congelar la 1.0. El adaptador independiente se conserva; no se activa una conexión en vivo.
-- **Diferido por instrucción del dueño:** prueba de aceptación en navegador, reejecución del caso antes/después, contraste con métricas reales y regresión final. No se corrieron pruebas ni se marcó ninguna como aprobada en esta revisión. La versión sigue siendo 0.2 hasta completar los criterios de cierre.
+- **Diferido por instrucción del dueño:** prueba de aceptación en navegador, reejecución del caso antes/después, contraste con métricas reales y regresión final. No se corrieron pruebas ni se marcó ninguna como aprobada en esta revisión. La candidata 0.3 incorpora agrupación, fichas y seguimiento local. Falta pasar las pruebas para cerrar la 1.0.
 
 ## Bloqueante para 1.0 (cuando se retomen las pruebas)
 
@@ -29,6 +29,14 @@ La 0.2 está en `main`, en el repositorio privado independiente. El SEO Auditor 
 - **GA4, Bing y Sheets:** GA4 y Bing son complementos no bloqueantes. El histórico local por JSON funciona sin Sheets; el Auditor completo puede seguir usando Sheets de su lado. No poner credenciales, exportaciones privadas ni datos de clientes en el repo.
 
 La 1.0 podrá cerrar con fuentes opcionales declaradas como no medidas si se cumplen los casos con y sin datos y quedan documentados sus límites. Eso no certifica integraciones privadas que no se probaron.
+
+## Agregado a la candidata 0.3
+
+- Acciones agrupadas con evidencia por URL.
+- Fichas de cruces con datos observados, incertidumbre y forma de comprobarlos.
+- Seguimiento manual con notas y JSON local por alcance, independiente del estado calculado por la auditoría.
+
+Cuando se retomen las pruebas, cubrir además agrupación VICS español/inglés, estado manual verificado con nota, exportación/importación sin pérdida y rechazo de un seguimiento de otro alcance. Estos controles no se ejecutaron en la 0.3.
 
 ## Fuera de la 1.0
 
