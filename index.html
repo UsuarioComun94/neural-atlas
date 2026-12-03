@@ -3,14 +3,15 @@
 <style>
 :root{color-scheme:dark;--bg:#0d0d18;--panel:#191929;--edge:#49416e;--ink:#f6f3ff;--muted:#c8bfdf;--accent:#bba2ff;--mint:#80eccc}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0,#26203f,transparent 45%),var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}main{width:min(70rem,calc(100% - 2rem));margin:2rem auto 4rem}h1{font-size:clamp(2rem,9vw,5rem);line-height:1;margin:.4em 0 .2em}.kicker{font-weight:800;color:var(--mint);letter-spacing:.16em}.lead,p,small,label{color:var(--muted)}button,input{font:inherit}button{color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:.6rem;padding:.65em .8em;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:3px}button[aria-pressed=true]{border-color:var(--mint);background:#233838}.bar{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}.files{display:flex;flex-wrap:wrap;gap:1rem;margin-block:1rem}.files input{display:block;max-width:100%;margin-top:.35rem}.panel,.item,details{border:1px solid var(--edge);border-radius:.7rem;padding:1rem;background:var(--panel);margin-top:.7rem;overflow-wrap:anywhere}.routes{display:grid;gap:.8rem;grid-template-columns:repeat(3,minmax(0,1fr))}.route{text-align:left;width:100%;display:block}.route b{display:block;color:var(--accent);margin-bottom:.4rem}.route span{color:var(--muted)}.route svg{display:block;width:100%;height:1.8rem;margin:.35rem 0}.route svg path{stroke:var(--edge);stroke-width:3}.route svg circle{fill:var(--accent)}.route[data-observed=true] svg path{stroke:var(--mint)}.route[data-observed=true] svg circle{fill:var(--mint)}h2{margin-top:2rem}h3{margin:.1rem 0 .4rem}.item p,.panel p{margin:.45rem 0}li{margin:.4rem 0}.muted{color:var(--muted)}#status{min-height:1.5rem}summary{cursor:pointer}@media(max-width:44rem){.routes{grid-template-columns:1fr}}
+.tracking-tools label{display:block;min-width:0}.tracking-tools input{display:block;max-width:100%}.followup{margin-top:1rem;border-top:1px solid var(--edge);padding-top:.7rem}.followup label{display:block;margin-top:.55rem}.followup textarea,.followup select{display:block;max-width:100%;margin:.25rem 0 .55rem;padding:.4rem;background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:.3rem;font:inherit}.followup textarea{width:100%;min-height:3.2rem}.item li p{white-space:pre-line}.route-step{margin:.8rem 0}.route-step h4{margin:0 0 .25rem;color:var(--mint)}button:disabled{cursor:default;opacity:.65}
 </style>
 <body><main>
-<header><span class="kicker">SEO / GEO INTELLIGENCE · VERSIÓN CANDIDATA 0.2</span><h1>Neural Atlas</h1><p class="lead">Explorá qué datos sostienen cada hallazgo y cómo volver a comprobarlo.</p></header>
+<header><span class="kicker">SEO / GEO INTELLIGENCE · VERSIÓN CANDIDATA 0.3</span><h1>Neural Atlas</h1><p class="lead">Explorá qué datos sostienen cada hallazgo y cómo volver a comprobarlo.</p></header>
 <div class="bar"><button id="demo" type="button">Cargar ejemplo</button><button id="vics" type="button">Abrir auditoría VICS</button><button id="portfolio" type="button">Abrir auditoría Portfolio</button><button id="compareDemo" type="button">Simular corrección</button><button id="partialDemo" type="button">Simular corrida parcial</button></div>
 <div class="files"><label>Informe actual · Atlas JSON o SEO Auditor<input id="current" type="file" accept=".json,application/json"></label><label>Informe anterior · opcional<input id="previous" type="file" accept=".json,application/json"></label><label>Fecha del JSON del Auditor<input id="reportDate" type="date"></label><label>Fecha del JSON anterior del Auditor<input id="prevReportDate" type="date"></label></div>
 <p id="status" role="status" aria-live="polite"></p><div id="scopeNotes" class="muted"></div>
 <section aria-labelledby="routes-title"><h2 id="routes-title">Explorá los cruces</h2><div id="routes" class="routes"></div><div id="routeDetail" class="panel" aria-live="polite"></div></section>
-<section><h2>Próximas acciones</h2><div id="actions"></div><details id="all" hidden><summary>Ver acciones restantes</summary><div id="extra"></div></details></section>
+<section><h2>Próximas acciones</h2><p>Los hallazgos de una misma regla aparecen juntos. El seguimiento manual no cambia el resultado del Auditor.</p><div class="bar tracking-tools"><button id="trackingExport" type="button" disabled>Exportar seguimiento JSON</button><label>Importar seguimiento del sitio activo<input id="trackingImport" type="file" accept=".json,application/json" disabled></label></div><p id="trackingStatus" role="status">Guardá cada acción y exportá el archivo para conservarla al cerrar.</p><div id="actions"></div><details id="all" hidden><summary>Ver acciones restantes</summary><div id="extra"></div></details><details id="trackingArchive" hidden><summary>Seguimientos sin hallazgos en los informes cargados</summary><div id="trackingArchiveRows"></div></details></section>
 <section><h2>Histórico de hallazgos</h2><div id="history"></div></section>
 <section><h2>GEO: señales por separado</h2><div id="geo"></div></section>
 <p class="muted">Funciona con archivos locales, sin enviar datos. No rastrea sitios, no modifica páginas ni estima citas.</p>
@@ -100,10 +101,112 @@ const routes=[
  {title:"LCP → Clics orgánicos",action:"Rendimiento + alcance orgánico",detail:"Un LCP mayor a 4 s junto a clics orgánicos ayuda a decidir qué URL revisar. Un dato de laboratorio no se presenta como experiencia de campo."}
 ];
 const lifecycle={observed:"Observado",recurrent:"Recurrente",new:"Nuevo",resolved:"Resuelto",unverified:"Sin verificar"};
+
 let now=null, prev=null, sample=false, selected=0, epoch=0;
+const journal=new Map(), drafts=new Map(), states={pending:"Pendiente",corrected:"Corregida · falta verificar",verified:"Verificada manualmente"};
+const journalKind="neural-atlas-action-tracking";
+function bucket(store,scope){if(!store.has(scope))store.set(scope,new Map());return store.get(scope)}
+function trackingStatus(msg){get("trackingStatus").textContent=msg}
+function groupedActions(active,history,previous){
+ const rows=active.map(x=>({item:x,status:"active"}));
+ if(previous){
+  const historical=new Map(history.filter(x=>["resolved","unverified"].includes(x.lifecycle)).map(x=>[JSON.stringify([x.rule,x.url]),x.lifecycle]));
+  for(const item of engine.actions(previous)){const status=historical.get(JSON.stringify([item.rule,item.url]));if(status)rows.push({item,status})}
+ }
+ const groups=new Map();
+ for(const row of rows){
+  const item=row.item,key=JSON.stringify([item.rule?"rule":"relation",item.rule??item.title]);
+  if(!groups.has(key))groups.set(key,{key,title:item.title,kind:item.kind,rows:[],priority:0});
+  const g=groups.get(key);g.rows.push(row);g.priority=Math.max(g.priority,item.priority);
+ }
+ return [...groups.values()].map(g=>({...g,active:g.rows.some(r=>r.status==="active")})).sort((a,b)=>Number(b.active)-Number(a.active)||b.priority-a.priority||a.title.localeCompare(b.title,"es"));
+}
+function routeDetails(parent,report,selected,all){
+ const row=(title,items,empty)=>{const section=add(parent,"div",null,"route-step");add(section,"h4",title);if(!items.length){add(section,"p",empty);return}const list=add(section,"ul");for(const entry of items.slice(0,6))add(list,"li",entry);if(items.length>6)add(section,"small","Se muestran 6 de "+items.length+".")};
+ const routesVerify=[
+  "Confirmá si la URL debe indexarse. Volvé a comprobar el sitemap y la directiva en esa URL. Cuando haya acceso, contrastá el resultado con Inspección de URLs.",
+  "Compará la misma URL en períodos y segmentos equivalentes. Mirá las consultas, la posición y el título que realmente se muestra antes de atribuirle el CTR.",
+  "Repetí la prueba en el mismo dispositivo y alcance. Contrastá el dato de laboratorio con datos de campo si existen. Los clics sirven para priorizar, no para atribuir una causa."
+ ];
+ const candidates=report?.pages??[];
+ const positive=all.filter(x=>x.title===routes[selected].action).map(x=>x.url+" · "+x.evidence+" · Fuente: "+x.source);
+ const missing=[];
+ if(selected===0){
+  const checked=candidates.filter(p=>p.checked.includes("TECH-005"));
+  if(checked.length)positive.push("La corrida registra la comprobación de la regla de sitemap y noindex en "+checked.length+" URL(s).");
+  if(!candidates.some(p=>p.index?.status==="indexed"||p.index?.status==="excluded"))missing.push("Estado de indexación: no medido. Ni el sitemap ni el noindex observado prueban el estado en Google.");
+  else if(candidates.some(p=>!p.index||p.index.status==="unknown"))missing.push("Falta el estado de indexación para una parte de las URL.");
+  if(report?.complete!==true)missing.push("La cobertura parcial o no declarada no permite concluir que otra URL esté libre del conflicto.");
+ }else if(selected===1){
+  if(!positive.length)for(const p of candidates.filter(p=>p.search&&p.title).slice(0,6))positive.push(p.url+" · "+p.search.impressions+" impresiones, "+p.search.clicks+" clics · "+p.search.from+" a "+p.search.to+" · "+p.search.source);
+  if(!candidates.some(p=>p.search&&p.title))missing.push("Cruce no medido: hace falta una URL con título y métricas de búsqueda.");
+  missing.push("No se infiere que el título sea la causa del CTR ni qué título sirvió Google.");
+ }else{
+  if(!positive.length)for(const p of candidates.filter(p=>p.speed&&p.search).slice(0,6))positive.push(p.url+" · LCP "+p.speed.lcp_ms+" ms ("+(p.speed.kind==="lab"?"laboratorio":"campo")+", "+p.speed.date+"); "+p.search.clicks+" clics · "+p.speed.source+" + "+p.search.source);
+  if(!candidates.some(p=>p.speed&&p.search))missing.push("Cruce no medido: hacen falta LCP y clics orgánicos para la misma URL.");
+  missing.push("El cruce no demuestra que el rendimiento causó los clics.");
+ }
+ row("Qué observamos",positive,"No hay evidencia para este cruce en el informe actual.");
+ const auto=all.filter(x=>x.title===routes[selected].action);
+ if(auto.length&&auto.some(x=>x.kind==="Hipótesis"))missing.push("La recomendación es una hipótesis que requiere contraste.");
+ row("Qué sigue sin saberse",missing,"Revisá la fecha y el alcance antes de extender la conclusión.");
+ row("Cómo comprobarlo",[routesVerify[selected]],"");
+}
+function addTracking(panel,group){
+ const scope=now.scope,key=group.key, records=bucket(journal,scope), working=bucket(drafts,scope);
+ const value=working.get(key)??records.get(key)??{status:"pending",note:""};
+ const box=add(panel,"div",null,"followup");
+ const stateLabel=add(box,"label","Estado manual de la acción");
+ const select=add(stateLabel,"select",null);
+ for(const [k,v] of Object.entries(states)){const option=add(select,"option",v);option.value=k}
+ select.value=value.status;
+ const noteLabel=add(box,"label","Nota o evidencia de verificación");
+ const entry=add(noteLabel,"textarea",null);entry.maxLength=1000;entry.value=value.note;
+ const msg=add(box,"p","", "muted");msg.setAttribute("role","status");
+ const save=add(box,"button","Guardar seguimiento");save.type="button";
+ const draft=()=>{working.set(key,{status:select.value,note:entry.value});msg.textContent="Cambios sin guardar.";};
+ select.addEventListener("change",draft);entry.addEventListener("input",draft);
+ save.addEventListener("click",()=>{
+  if(!Object.hasOwn(states,select.value))return;
+  const note=entry.value.trim().slice(0,1000);
+  if(select.value==="verified"&&!note){msg.textContent="Para marcarla como verificada, anotá qué comprobaste.";entry.focus();return}
+  if(!records.has(key)&&records.size>=5000){msg.textContent="Este alcance llegó al máximo de 5000 seguimientos.";return}
+  records.set(key,{status:select.value,note,label:group.title.slice(0,250)});working.delete(key);
+  msg.textContent="Guardado en esta sesión. Exportá el JSON para conservarlo.";
+  get("trackingExport").disabled=false;
+ });
+}
+function exportTracking(){
+ if(!now)return;
+ const entries=[...bucket(journal,now.scope)].map(([key,value])=>({key,...value}));
+ if(!entries.length)return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify({kind:journalKind,version:1,scope:now.scope,entries},null,2)+"\n"],{type:"application/json"}));
+ const a=document.createElement("a");a.href=url;a.download="neural-atlas-seguimiento.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+ trackingStatus("Seguimiento exportado. Conservá el JSON fuera del repositorio si contiene notas privadas.");
+}
+async function importTracking(event){
+ const input=event.target,file=input.files?.[0],scope=now?.scope;if(!file||!scope)return;
+ try{
+  if(file.size>2_000_000)throw Error("El seguimiento supera el límite de 2 MB.");
+  const x=JSON.parse(await file.text());
+  if(now?.scope!==scope)throw Error("Cambió el sitio activo. Volvé a cargar el archivo en su sitio.");
+  if(!x||x.kind!==journalKind||x.version!==1||x.scope!==scope||!Array.isArray(x.entries)||x.entries.length>5000)throw Error("El archivo no es un seguimiento del alcance activo.");
+  const pending=new Map();
+  for(const e of x.entries){
+   if(!e||typeof e.key!=="string"||!e.key||e.key.length>1000||!Object.hasOwn(states,e.status)||typeof e.note!=="string"||e.note.length>1000||(e.status==="verified"&&!e.note.trim())||pending.has(e.key))throw Error("El archivo incluye una acción inválida o duplicada.");
+   if(e.label!=null&&(typeof e.label!=="string"||e.label.length>250))throw Error("El nombre de una acción es inválido.");
+   pending.set(e.key,{status:e.status,note:e.note,label:e.label??""});
+  }
+  const rows=bucket(journal,scope),working=bucket(drafts,scope);let added=0;
+  for(const [key,value] of pending)if(!rows.has(key)&&!working.has(key)&&rows.size<5000){rows.set(key,value);added++}
+  draw();trackingStatus("Importadas: "+added+" de "+pending.size+". No se sobrescribieron acciones de esta sesión.");
+ }catch(e){trackingStatus("No se importó: "+e.message)}finally{input.value=""}
+}
 function draw(){
- const targets=["routes","routeDetail","actions","extra","history","geo","scopeNotes"];targets.forEach(id=>get(id).replaceChildren());
- const a=now?engine.actions(now):[], h=now?engine.compare(prev,now):[]; const keys=new Set(), primary=[], remainder=[]; for(const item of a){const k=item.rule??item.title;if(primary.length<3&&!keys.has(k)){primary.push(item);keys.add(k)}else remainder.push(item)}
+ const targets=["routes","routeDetail","actions","extra","history","geo","scopeNotes","trackingArchiveRows"];targets.forEach(id=>get(id).replaceChildren());
+ const a=now?engine.actions(now):[], h=now?engine.compare(prev,now):[];
+ const groups=groupedActions(a,h,prev);
+ get("trackingImport").disabled=!now;get("trackingExport").disabled=!now||!(journal.get(now.scope)?.size);
  get("status").textContent=now?(sample?"Datos simulados · ":"Informe local · ")+now.scope+" · "+now.date+(now.complete===true?" · Cobertura declarada completa":" · Cobertura parcial o no declarada"):"Cargá el ejemplo o importá un informe para empezar.";
  if(now?.target)add(get("scopeNotes"),"p","URL inicial: "+now.target);
  if(now?.notes.length){const ul=add(get("scopeNotes"),"ul");now.notes.forEach(s=>add(ul,"li",s))}
@@ -112,19 +215,37 @@ function draw(){
  const eligible=now?.pages.some(p=>i===0?p.checked.includes("TECH-005"):i===1?p.search&&p.title:p.speed&&p.search);
  button.setAttribute("data-observed",String(n>0));const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 160 24");svg.setAttribute("aria-hidden","true");function shape(tag,attrs){const el=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);svg.append(el)}shape("path",{d:"M15 12 H145"});[15,80,145].forEach(cx=>shape("circle",{cx,cy:12,r:6}));button.append(svg);add(button,"span",n?n+" señal(es)":eligible?"Sin señal en la muestra":"No medido");button.addEventListener("click",()=>{selected=i;draw();get("routes").querySelectorAll("button")[i].focus()})});
  const choice=routes[selected];add(get("routeDetail"),"h3",choice.title);add(get("routeDetail"),"p",choice.detail);
- for(const match of a.filter(x=>x.title===choice.action).slice(0,6))add(get("routeDetail"),"p",match.url+" · "+match.evidence);
- if(!a.length)add(get("actions"),"p","No hay acciones respaldadas por los datos cargados.");
- primary.concat(remainder).forEach((item,i)=>{const el=add(i<primary.length?get("actions"):get("extra"),"article",null,"item");add(el,"small",item.kind+" · "+item.source);add(el,"h3",item.title);add(el,"p",item.url);add(el,"p",item.evidence);add(el,"p","Qué revisar: "+item.recommendation);add(el,"p","Cómo comprobar: "+item.verify)});
- get("all").hidden=remainder.length===0;
+ routeDetails(get("routeDetail"),now,selected,a);
+ if(!groups.length)add(get("actions"),"p","No hay acciones respaldadas por los datos cargados.");
+ groups.forEach((group,i)=>{
+  const el=add(i<3?get("actions"):get("extra"),"article",null,"item");
+  const active=group.rows.filter(r=>r.status==="active"), count=new Set(group.rows.map(r=>r.item.url)).size;
+  const verified=group.rows.every(r=>r.status==="resolved"), allActive=active.length===group.rows.length;
+  const state=verified?"Resolución confirmada por la auditoría":allActive?"Con señal en el informe actual":active.length?"Hallazgos actuales e históricos":"Falta confirmar en la auditoría";
+  add(el,"small",group.kind+" · "+count+" URL(s) · "+state);add(el,"h3",group.title);
+  const rows=active.length?active:group.rows;
+  const recs=[...new Set(rows.map(r=>r.item.recommendation))];
+  const checks=[...new Set(rows.map(r=>r.item.verify))];
+  for(const r of recs)add(el,"p","Qué revisar: "+r);
+  for(const r of checks)add(el,"p","Cómo comprobar: "+r);
+  const info=add(el,"details",null);add(info,"summary","Ver evidencia por URL ("+group.rows.length+")");const list=add(info,"ul");
+  for(const {item,status} of group.rows){const li=add(list,"li",null);add(li,"b",item.url);add(li,"p",status==="active"?"Informe actual":lifecycle[status]);add(li,"p",item.evidence);add(li,"small","Fuente: "+item.source)}
+  addTracking(el,group);
+ });
+ get("all").hidden=groups.length<=3;
+ const currentKeys=new Set(groups.map(g=>g.key));const archive=now?[...(journal.get(now.scope)??new Map())].filter(([key])=>!currentKeys.has(key)):[];
+ get("trackingArchive").hidden=!archive.length;
+ for(const [key,record] of archive){const item=add(get("trackingArchiveRows"),"article",null,"item");add(item,"h3",record.label||key);add(item,"p",states[record.status]+" · sin evidencia en los informes cargados");if(record.note)add(item,"p",record.note)}
  if(!h.length)add(get("history"),"p","Sin hallazgos en los informes cargados.");
  else{const ul=add(get("history"),"ul");h.forEach(i=>add(ul,"li",lifecycle[i.lifecycle]+" · "+i.rule+" · "+i.url))}
  const geoLabels={access:"Acceso técnico",mention:"Mención",citation:"Cita con enlace"};
  const gs={observed:"Observado",not_observed:"No observado en la muestra",not_measured:"No medido"};
  for(const signal of Object.keys(geoLabels)){const el=add(get("geo"),"article",null,"item");add(el,"h3",geoLabels[signal]);const rows=now?.geo.filter(g=>g.signal===signal)||[];if(!rows.length)add(el,"p","No medido");for(const g of rows){add(el,"p",gs[g.status]+" · "+g.platform+" · "+g.date+" · "+g.source);add(el,"p",g.evidence+(g.link?" · "+g.link:""))}}
 }
-function apply(a,b,demo){engine.compare(b,a);now=engine.validate(a);prev=b;sample=demo;draw()}
+function apply(a,b,demo){engine.compare(b,a);now=engine.validate(a);prev=b;sample=demo;trackingStatus("Guardá cada acción y exportá el archivo para conservarla al cerrar.");draw()}
 function demos(current,previous){epoch++;get("current").value="";get("previous").value="";apply(current,previous,true)}
 async function read(input){const file=input.files[0];if(!file)return null;if(file.size>2_000_000)throw Error("Usá un JSON de hasta 2 MB.");const json=JSON.parse(await file.text());return engine.validate(json?.version===1?json:adaptSeoReport(json,input===get("previous")?get("prevReportDate").value:get("reportDate").value));}
 async function imports(){const n=++epoch;try {const [a,b]=await Promise.all([read(get("current")),read(get("previous"))]);if(n!==epoch)return;if(!a){now=prev=null;sample=false;draw();return}apply(a,b,false)}catch(e){if(n!==epoch)return;now=prev=null;sample=false;draw();get("status").textContent="No se pudo cargar el informe: "+e.message}}
+get("trackingExport").addEventListener("click",exportTracking);get("trackingImport").addEventListener("change",importTracking);
 get("vics").addEventListener("click",()=>{epoch++;get("current").value="";get("previous").value="";apply(observed["vics.json"],null,false)});get("portfolio").addEventListener("click",()=>{epoch++;get("current").value="";get("previous").value="";apply(observed["portfolio.json"],null,false)});get("demo").addEventListener("click",()=>demos(base,null));get("compareDemo").addEventListener("click",()=>demos(fixed,base));get("partialDemo").addEventListener("click",()=>demos({...fixed,complete:false},base));get("current").addEventListener("change",imports);get("previous").addEventListener("change",imports);get("reportDate").addEventListener("change",imports);get("prevReportDate").addEventListener("change",imports);demos(base,null);
 </script></body></html>
