@@ -10,9 +10,9 @@ Fecha local del relevamiento: 2026-12-02 (Argentina). Sitios autorizados: [VICS 
 | Google Sites | [Observaciones públicas](../audits/portfolio.json): HTML externo de ~1,38 MB y contenido principal visible dentro de un iframe. La API de demostración devolvió 422 `body_too_large` (512 KiB); no se cambió ni se eludió ese límite. | Inspección independiente completada; salida del motor para este sitio no disponible en la demo. |
 | Datos incompletos | PageSpeed sin clave respondió 429 para VICS. Search Console, CrUX y conversiones no se midieron; no se cambiaron conexiones ni permisos. | El Atlas no inventa métricas; señala qué falta. |
 | GEO | robots.txt observado; no se midieron menciones ni citas generativas de ninguno de los dos sitios. El acceso de los documentos internos del iframe no se infiere del acceso al contenedor. | Acceso técnico, mención y cita separados; no hay puntuación ficticia. |
-| Histórico y aceptación | 12 pruebas reproducibles con Node, incluido resultado real del mini auditor, alcance por ruta del portfolio, "resuelto" tras una corrida completa de fixture y "sin verificar" en una parcial. Las interacciones se cubrieron con un DOM simulado; no hubo aceptación visual de la app en el navegador. | Candidata, no versión 1.0. |
+| Histórico y aceptación | 14 pruebas reproducibles con Node, incluido resultado real del mini auditor, alcance por ruta del portfolio, "resuelto" tras una corrida completa de fixture y "sin verificar" en una parcial. Las interacciones se cubrieron con un DOM simulado; no hubo aceptación visual de la app en el navegador. | Candidata, no versión 1.0. |
 
-No se cambiaron URLs, contenido ni etiquetas en producción. El antes/después usa datos de prueba; no demuestra que se corrigió ninguno de los sitios reales.
+No se cambiaron URLs, contenido ni etiquetas en producción. El antes/después usa datos de prueba; no demuestra que se corrigió ninguno de los sitios reales. También se contrastaron el HTML y el sitemap del fixture upstream en el commit e611c2b: la misma comprobación puntual confirmó que el conflicto desaparece al quitar noindex en una copia local. No es una repetición del rastreo completo.
 
 ## Cierre pendiente de 1.0
 - Aceptación del Atlas en un navegador real: ejemplos, importación y navegación móvil/teclado.
