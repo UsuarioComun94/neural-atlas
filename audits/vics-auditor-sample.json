@@ -1,0 +1,180 @@
+{
+  "engine": {
+    "name": "seo-auditor",
+    "commit": "d08f015ed813b827c33df9f7cc5d7575490a01d2",
+    "mode": "competitor"
+  },
+  "url": "https://vicsolutions.us/",
+  "coverage": {
+    "sample_only": true,
+    "pages_fetched": 5,
+    "html_analyzed": 5,
+    "http_requests": 7,
+    "sitemap_urls_observed": 0,
+    "max_pages": 5,
+    "max_depth": 2,
+    "issues_total": 8,
+    "issues_returned": 8
+  },
+  "pages": [
+    {
+      "url": "https://vicsolutions.us/",
+      "status": 200,
+      "html_analyzed": true,
+      "title": "Vics Solutions",
+      "meta_description": "",
+      "h1_count": 7,
+      "canonical": "https://vicsolutions.us/",
+      "noindex": false,
+      "redirect_to": ""
+    },
+    {
+      "url": "https://vicsolutions.us/preguntas-frecuentes/",
+      "status": 200,
+      "html_analyzed": true,
+      "title": "Preguntas Frecuentes – Vics Solutions",
+      "meta_description": "",
+      "h1_count": 1,
+      "canonical": "https://vicsolutions.us/preguntas-frecuentes/",
+      "noindex": false,
+      "redirect_to": ""
+    },
+    {
+      "url": "https://vicsolutions.us/elementor-2378/",
+      "status": 200,
+      "html_analyzed": true,
+      "title": "La Inteligencia Artificial se consolida como motor de crecimiento empresarial​ – Vics Solutions",
+      "meta_description": "",
+      "h1_count": 1,
+      "canonical": "https://vicsolutions.us/elementor-2378/",
+      "noindex": false,
+      "redirect_to": ""
+    },
+    {
+      "url": "https://vicsolutions.us/author/torresans-cbagmail-com/",
+      "status": 200,
+      "html_analyzed": true,
+      "title": "Vics Solutions – Vics Solutions",
+      "meta_description": "AI Agency & Technology Theme",
+      "h1_count": 0,
+      "canonical": "",
+      "noindex": false,
+      "redirect_to": ""
+    },
+    {
+      "url": "https://vicsolutions.us/category/ia-generativa/",
+      "status": 200,
+      "html_analyzed": true,
+      "title": "IA Generativa – Vics Solutions",
+      "meta_description": "AI Agency & Technology Theme",
+      "h1_count": 0,
+      "canonical": "",
+      "noindex": false,
+      "redirect_to": ""
+    }
+  ],
+  "issues": [
+    {
+      "rule_id": "ONP-004",
+      "url": "https://vicsolutions.us/author/torresans-cbagmail-com/",
+      "severity": "medium",
+      "category": "onpage",
+      "detail": "sin H1",
+      "target": "",
+      "hat": "white",
+      "name": "Página indexable sin H1.",
+      "rule_name": "h1_missing",
+      "recommendation": "Agregar un H1 que describa el tema de la página."
+    },
+    {
+      "rule_id": "ONP-004",
+      "url": "https://vicsolutions.us/category/ia-generativa/",
+      "severity": "medium",
+      "category": "onpage",
+      "detail": "sin H1",
+      "target": "",
+      "hat": "white",
+      "name": "Página indexable sin H1.",
+      "rule_name": "h1_missing",
+      "recommendation": "Agregar un H1 que describa el tema de la página."
+    },
+    {
+      "rule_id": "ONP-003",
+      "url": "https://vicsolutions.us/",
+      "severity": "low",
+      "category": "onpage",
+      "detail": "sin meta description",
+      "target": "",
+      "hat": "white",
+      "name": "Página indexable sin meta description.",
+      "rule_name": "meta_description_missing",
+      "recommendation": "Agregar una meta description única que resuma la página."
+    },
+    {
+      "rule_id": "ONP-003",
+      "url": "https://vicsolutions.us/elementor-2378/",
+      "severity": "low",
+      "category": "onpage",
+      "detail": "sin meta description",
+      "target": "",
+      "hat": "white",
+      "name": "Página indexable sin meta description.",
+      "rule_name": "meta_description_missing",
+      "recommendation": "Agregar una meta description única que resuma la página."
+    },
+    {
+      "rule_id": "ONP-003",
+      "url": "https://vicsolutions.us/preguntas-frecuentes/",
+      "severity": "low",
+      "category": "onpage",
+      "detail": "sin meta description",
+      "target": "",
+      "hat": "white",
+      "name": "Página indexable sin meta description.",
+      "rule_name": "meta_description_missing",
+      "recommendation": "Agregar una meta description única que resuma la página."
+    },
+    {
+      "rule_id": "ONP-005",
+      "url": "https://vicsolutions.us/",
+      "severity": "low",
+      "category": "onpage",
+      "detail": "7 H1",
+      "target": "",
+      "hat": "white",
+      "name": "Página con más de un H1.",
+      "rule_name": "h1_multiple",
+      "recommendation": "Dejar un único H1 y usar H2/H3 para el resto."
+    },
+    {
+      "rule_id": "ONP-006",
+      "url": "https://vicsolutions.us/author/torresans-cbagmail-com/",
+      "severity": "low",
+      "category": "onpage",
+      "detail": "imagen sin alt: https://www.facebook.com/tr?id=REDACTADO&ev=PageView&noscript=1",
+      "target": "https://www.facebook.com/tr?id=REDACTADO&ev=PageView&noscript=1",
+      "hat": "white",
+      "name": "Imagen sin atributo alt.",
+      "rule_name": "image_alt_missing",
+      "recommendation": "Agregar un atributo alt descriptivo (o alt vacío si la imagen es decorativa)."
+    },
+    {
+      "rule_id": "ONP-006",
+      "url": "https://vicsolutions.us/category/ia-generativa/",
+      "severity": "low",
+      "category": "onpage",
+      "detail": "imagen sin alt: https://www.facebook.com/tr?id=REDACTADO&ev=PageView&noscript=1",
+      "target": "https://www.facebook.com/tr?id=REDACTADO&ev=PageView&noscript=1",
+      "hat": "white",
+      "name": "Imagen sin atributo alt.",
+      "rule_name": "image_alt_missing",
+      "recommendation": "Agregar un atributo alt descriptivo (o alt vacío si la imagen es decorativa)."
+    }
+  ],
+  "errors": [],
+  "notes": [
+    "No se recorren índices de sitemaps en esta demo.",
+    "Muestra limitada: no representa todo el sitio. No se ejecuta JavaScript ni se consultan enlaces externos, Core Web Vitals o Search Console.",
+    "No se calcula un puntaje global del sitio a partir de esta muestra. Las señales de riesgo requieren revisión humana."
+  ]
+}
