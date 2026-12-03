@@ -6,10 +6,11 @@
 .tracking-tools label{display:block;min-width:0}.tracking-tools input{display:block;max-width:100%}.followup{margin-top:1rem;border-top:1px solid var(--edge);padding-top:.7rem}.followup label{display:block;margin-top:.55rem}.followup textarea,.followup select{display:block;max-width:100%;margin:.25rem 0 .55rem;padding:.4rem;background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:.3rem;font:inherit}.followup textarea{width:100%;min-height:3.2rem}.item li p{white-space:pre-line}.route-step{margin:.8rem 0}.route-step h4{margin:0 0 .25rem;color:var(--mint)}button:disabled{cursor:default;opacity:.65}
 </style>
 <body><main>
-<header><span class="kicker">SEO / GEO INTELLIGENCE · VERSIÓN CANDIDATA 0.3</span><h1>Neural Atlas</h1><p class="lead">Explorá qué datos sostienen cada hallazgo y cómo volver a comprobarlo.</p></header>
+<header><span class="kicker">SEO / GEO INTELLIGENCE · VERSIÓN CANDIDATA 0.4</span><h1>Neural Atlas</h1><p class="lead">Explorá qué datos sostienen cada hallazgo y cómo volver a comprobarlo.</p></header>
 <div class="bar"><button id="demo" type="button">Cargar ejemplo</button><button id="vics" type="button">Abrir auditoría VICS</button><button id="portfolio" type="button">Abrir auditoría Portfolio</button><button id="compareDemo" type="button">Simular corrección</button><button id="partialDemo" type="button">Simular corrida parcial</button></div>
 <div class="files"><label>Informe actual · Atlas JSON o SEO Auditor<input id="current" type="file" accept=".json,application/json"></label><label>Informe anterior · opcional<input id="previous" type="file" accept=".json,application/json"></label><label>Fecha del JSON del Auditor<input id="reportDate" type="date"></label><label>Fecha del JSON anterior del Auditor<input id="prevReportDate" type="date"></label></div>
 <p id="status" role="status" aria-live="polite"></p><div id="scopeNotes" class="muted"></div>
+<section class="panel" aria-labelledby="lab-title"><h2 id="lab-title">Rendimiento · Lighthouse local</h2><div class="files"><label>Agregar informe Lighthouse JSON<input id="lighthouse" type="file" accept=".json,application/json" disabled></label></div><p id="lab-status" role="status"></p><div id="lab-results"></div></section>
 <section aria-labelledby="routes-title"><h2 id="routes-title">Explorá los cruces</h2><div id="routes" class="routes"></div><div id="routeDetail" class="panel" aria-live="polite"></div></section>
 <section><h2>Próximas acciones</h2><p>Los hallazgos de una misma regla aparecen juntos. El seguimiento manual no cambia el resultado del Auditor.</p><div class="bar tracking-tools"><button id="trackingExport" type="button" disabled>Exportar seguimiento JSON</button><label>Importar seguimiento del sitio activo<input id="trackingImport" type="file" accept=".json,application/json" disabled></label></div><p id="trackingStatus" role="status">Guardá cada acción y exportá el archivo para conservarla al cerrar.</p><div id="actions"></div><details id="all" hidden><summary>Ver acciones restantes</summary><div id="extra"></div></details><details id="trackingArchive" hidden><summary>Seguimientos sin hallazgos en los informes cargados</summary><div id="trackingArchiveRows"></div></details></section>
 <section><h2>Histórico de hallazgos</h2><div id="history"></div></section>
@@ -17,6 +18,28 @@
 <p class="muted">Funciona con archivos locales, sin enviar datos. No rastrea sitios, no modifica páginas ni estima citas.</p>
 </main><script>
 function atlas(){
+  function lighthouseReading(report){
+    if(!obj(report)||typeof report.lighthouseVersion!=="string"||!/^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(report.lighthouseVersion))throw Error("Exportá el informe JSON directamente desde Lighthouse.");
+    if(report.runtimeError)throw Error("La corrida de Lighthouse no terminó correctamente.");
+    const rawUrl=report.finalDisplayedUrl??report.finalUrl;
+    let url;try{const parsed=new URL(rawUrl);parsed.hash="";url=parsed.href}catch{}
+    if(!validUrl(url))throw Error("El informe no trae una URL final HTTP/HTTPS válida.");
+    if(typeof report.fetchTime!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(report.fetchTime)||!dates(report.fetchTime.slice(0,10))||!Number.isFinite(Date.parse(report.fetchTime)))throw Error("El informe no tiene una fecha UTC válida.");
+    const audit=report.audits?.["largest-contentful-paint"];
+    if(!obj(audit)||audit.errorMessage||["error","notApplicable","manual","informative"].includes(audit.scoreDisplayMode)||audit.numericUnit!=="millisecond"||typeof audit.numericValue!=="number"||!Number.isFinite(audit.numericValue)||audit.numericValue<=0)throw Error("No hay un LCP de laboratorio válido en milisegundos.");
+    const device=report.configSettings?.formFactor??report.configSettings?.emulatedFormFactor;
+    const profile=device==="mobile"?"móvil":device==="desktop"?"escritorio":"perfil no especificado";
+    return {url,speed:{kind:"lab",lcp_ms:audit.numericValue,date:report.fetchTime.slice(0,10),source:"Lighthouse "+report.lighthouseVersion+" · "+profile},testedAt:new Date(report.fetchTime).toISOString(),profile};
+  }
+  const speedOf=p=>p.speed?.kind==="field"?p.speed:p.lighthouse?.speed??p.speed;
+  function withLighthouse(active,report){
+    if(!active)throw Error("Primero cargá el informe SEO actual.");
+    const observation=lighthouseReading(report);
+    const page=active.pages.find(p=>p.url===observation.url);
+    if(!page)throw Error("La URL final de Lighthouse no coincide con ninguna página del informe actual.");
+    if(page.lighthouse&&Date.parse(page.lighthouse.testedAt)>Date.parse(observation.testedAt))throw Error("Ya hay una medición más reciente para esta URL.");
+    return {...active,pages:active.pages.map(p=>p===page?{...p,lighthouse:observation}:p)};
+  }
   const labels={crawl:"Rastreo",seo:"Google Search Console",speed:"PageSpeed / CrUX",geo:"Observación GEO"};
   const severities={critical:4,high:3,medium:2,low:1,info:0};
   function validUrl(x){try{const u=new URL(x);return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password&&!u.hash&&u.href===x;}catch{return false}}
@@ -70,11 +93,12 @@ function atlas(){
     });
     for(const p of x.pages){
       if(p.search?.impressions>=100&&p.search.clicks/p.search.impressions<0.02&&isText(p.title))result.push({url:p.url,title:"Impresiones + CTR + título",evidence:p.search.impressions+" impresiones; CTR "+(100*p.search.clicks/p.search.impressions).toFixed(2)+"%; título: "+p.title+" · "+p.search.from+" a "+p.search.to,source:p.search.source+" + "+labels.crawl,kind:"Hipótesis",priority:2,recommendation:"Revisá consultas, posición, intención y cambios de título en el buscador antes de editar. El título no queda identificado como causa.",verify:"Compará CTR en períodos y segmentos equivalentes tras el cambio."});
-      if(p.speed?.lcp_ms>4000&&p.search?.clicks>0)result.push({url:p.url,title:"Rendimiento + alcance orgánico",evidence:"LCP "+p.speed.lcp_ms+" ms ("+(p.speed.kind==="lab"?"laboratorio":"campo")+", "+p.speed.date+"); "+p.search.clicks+" clics orgánicos, "+p.search.from+" a "+p.search.to,source:p.speed.source+" + "+p.search.source,kind:"Cruce observado",priority:2,recommendation:"Inspeccioná el elemento LCP y priorizá esta URL por su alcance. No atribuyas el tráfico al LCP.",verify:"Repetí la misma prueba en condiciones comparables; contrastá datos de campo si existen."});
+      const speed=speedOf(p);
+      if(speed?.lcp_ms>4000&&p.search?.clicks>0)result.push({url:p.url,title:"Rendimiento + alcance orgánico",evidence:"LCP "+speed.lcp_ms+" ms ("+(speed.kind==="lab"?"laboratorio":"campo")+", "+speed.date+"); "+p.search.clicks+" clics orgánicos, "+p.search.from+" a "+p.search.to,source:speed.source+" + "+p.search.source,kind:"Cruce observado",priority:2,recommendation:"Inspeccioná el elemento LCP y priorizá esta URL por su alcance. No atribuyas el tráfico al LCP.",verify:"Repetí la misma prueba en condiciones comparables; contrastá datos de campo si existen."});
     }
     return result.sort((a,b)=>b.priority-a.priority||a.url.localeCompare(b.url)||a.title.localeCompare(b.title));
   }
-  return {validate,compare,actions};
+  return {validate,compare,actions,withLighthouse,speedOf};
 }
 function adaptSeoReport(data,date){
   if(data.engine?.name!=="seo-auditor"||typeof data.engine.commit!=="string"||data.coverage?.sample_only!==true||!Array.isArray(data.pages)||!Array.isArray(data.issues))throw Error("No es una respuesta reconocida del Auditor.");
@@ -142,8 +166,8 @@ function routeDetails(parent,report,selected,all){
   if(!candidates.some(p=>p.search&&p.title))missing.push("Cruce no medido: hace falta una URL con título y métricas de búsqueda.");
   missing.push("No se infiere que el título sea la causa del CTR ni qué título sirvió Google.");
  }else{
-  if(!positive.length)for(const p of candidates.filter(p=>p.speed&&p.search).slice(0,6))positive.push(p.url+" · LCP "+p.speed.lcp_ms+" ms ("+(p.speed.kind==="lab"?"laboratorio":"campo")+", "+p.speed.date+"); "+p.search.clicks+" clics · "+p.speed.source+" + "+p.search.source);
-  if(!candidates.some(p=>p.speed&&p.search))missing.push("Cruce no medido: hacen falta LCP y clics orgánicos para la misma URL.");
+  if(!positive.length)for(const p of candidates.filter(p=>engine.speedOf(p)&&p.search).slice(0,6)){const speed=engine.speedOf(p);positive.push(p.url+" · LCP "+speed.lcp_ms+" ms ("+(speed.kind==="lab"?"laboratorio":"campo")+", "+speed.date+"); "+p.search.clicks+" clics · "+speed.source+" + "+p.search.source)}
+  if(!candidates.some(p=>engine.speedOf(p)&&p.search))missing.push("Cruce no medido: hacen falta LCP y clics orgánicos para la misma URL.");
   missing.push("El cruce no demuestra que el rendimiento causó los clics.");
  }
  row("Qué observamos",positive,"No hay evidencia para este cruce en el informe actual.");
@@ -204,6 +228,13 @@ async function importTracking(event){
 }
 function draw(){
  const targets=["routes","routeDetail","actions","extra","history","geo","scopeNotes","trackingArchiveRows"];targets.forEach(id=>get(id).replaceChildren());
+ const lab=get("lab-results");lab.replaceChildren();
+ get("lighthouse").disabled=!now||sample;
+ const observations=sample?[]:now?.pages.filter(p=>p.lighthouse)??[];
+ if(!observations.length)add(lab,"p","LCP de Lighthouse: no medido en este informe. Cargá una auditoría real y después su JSON de laboratorio.");
+ else{const list=add(lab,"ul");for(const p of observations){const l=p.lighthouse;
+ add(list,"li",p.url+" · "+Math.round(l.speed.lcp_ms)+" ms · laboratorio · "+l.speed.source+" · "+l.testedAt+(p.speed?.kind==="field"?" · el cruce conserva el dato de campo":""));
+ }}
  const a=now?engine.actions(now):[], h=now?engine.compare(prev,now):[];
  const groups=groupedActions(a,h,prev);
  get("trackingImport").disabled=!now;get("trackingExport").disabled=!now||!(journal.get(now.scope)?.size);
@@ -212,7 +243,7 @@ function draw(){
  if(now?.notes.length){const ul=add(get("scopeNotes"),"ul");now.notes.forEach(s=>add(ul,"li",s))}
  routes.forEach((r,i)=>{const button=add(get("routes"),"button",null,"route");button.type="button";button.setAttribute("aria-pressed",String(i===selected));add(button,"b",r.title);
  const n=a.filter(z=>z.title===r.action).length;
- const eligible=now?.pages.some(p=>i===0?p.checked.includes("TECH-005"):i===1?p.search&&p.title:p.speed&&p.search);
+ const eligible=now?.pages.some(p=>i===0?p.checked.includes("TECH-005"):i===1?p.search&&p.title:engine.speedOf(p)&&p.search);
  button.setAttribute("data-observed",String(n>0));const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 160 24");svg.setAttribute("aria-hidden","true");function shape(tag,attrs){const el=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);svg.append(el)}shape("path",{d:"M15 12 H145"});[15,80,145].forEach(cx=>shape("circle",{cx,cy:12,r:6}));button.append(svg);add(button,"span",n?n+" señal(es)":eligible?"Sin señal en la muestra":"No medido");button.addEventListener("click",()=>{selected=i;draw();get("routes").querySelectorAll("button")[i].focus()})});
  const choice=routes[selected];add(get("routeDetail"),"h3",choice.title);add(get("routeDetail"),"p",choice.detail);
  routeDetails(get("routeDetail"),now,selected,a);
@@ -242,10 +273,24 @@ function draw(){
  const gs={observed:"Observado",not_observed:"No observado en la muestra",not_measured:"No medido"};
  for(const signal of Object.keys(geoLabels)){const el=add(get("geo"),"article",null,"item");add(el,"h3",geoLabels[signal]);const rows=now?.geo.filter(g=>g.signal===signal)||[];if(!rows.length)add(el,"p","No medido");for(const g of rows){add(el,"p",gs[g.status]+" · "+g.platform+" · "+g.date+" · "+g.source);add(el,"p",g.evidence+(g.link?" · "+g.link:""))}}
 }
-function apply(a,b,demo){engine.compare(b,a);now=engine.validate(a);prev=b;sample=demo;trackingStatus("Guardá cada acción y exportá el archivo para conservarla al cerrar.");draw()}
+function apply(a,b,demo){engine.compare(b,a);get("lab-status").textContent="";now=engine.validate({...a,pages:a.pages.map(p=>{const {lighthouse,...rest}=p;return rest})});prev=b;sample=demo;trackingStatus("Guardá cada acción y exportá el archivo para conservarla al cerrar.");draw()}
 function demos(current,previous){epoch++;get("current").value="";get("previous").value="";apply(current,previous,true)}
 async function read(input){const file=input.files[0];if(!file)return null;if(file.size>2_000_000)throw Error("Usá un JSON de hasta 2 MB.");const json=JSON.parse(await file.text());return engine.validate(json?.version===1?json:adaptSeoReport(json,input===get("previous")?get("prevReportDate").value:get("reportDate").value));}
-async function imports(){const n=++epoch;try {const [a,b]=await Promise.all([read(get("current")),read(get("previous"))]);if(n!==epoch)return;if(!a){now=prev=null;sample=false;draw();return}apply(a,b,false)}catch(e){if(n!==epoch)return;now=prev=null;sample=false;draw();get("status").textContent="No se pudo cargar el informe: "+e.message}}
+async function imports(){get("lab-status").textContent="";const n=++epoch;try {const [a,b]=await Promise.all([read(get("current")),read(get("previous"))]);if(n!==epoch)return;if(!a){now=prev=null;sample=false;draw();return}apply(a,b,false)}catch(e){if(n!==epoch)return;now=prev=null;sample=false;draw();get("status").textContent="No se pudo cargar el informe: "+e.message}}
+async function importLighthouse(){
+ const input=get("lighthouse"),file=input.files[0],reference=now,serial=epoch;
+ if(!file)return;
+ input.value="";
+ try{
+  if(!reference||sample)throw Error("Cargá una auditoría real antes de agregar rendimiento.");
+  if(file.size>5_000_000)throw Error("Usá un reporte Lighthouse JSON de hasta 5 MB.");
+  const report=JSON.parse(await file.text());
+  if(serial!==epoch||reference!==now)return;
+  now=engine.withLighthouse(reference,report);draw();
+  get("lab-status").textContent="Medición agregada a la sesión. No modifica el informe original.";
+ }catch(e){if(serial===epoch&&reference===now)get("lab-status").textContent="No se agregó la medición: "+e.message}
+}
+get("lighthouse").addEventListener("change",importLighthouse);
 get("trackingExport").addEventListener("click",exportTracking);get("trackingImport").addEventListener("change",importTracking);
 get("vics").addEventListener("click",()=>{epoch++;get("current").value="";get("previous").value="";apply(observed["vics.json"],null,false)});get("portfolio").addEventListener("click",()=>{epoch++;get("current").value="";get("previous").value="";apply(observed["portfolio.json"],null,false)});get("demo").addEventListener("click",()=>demos(base,null));get("compareDemo").addEventListener("click",()=>demos(fixed,base));get("partialDemo").addEventListener("click",()=>demos({...fixed,complete:false},base));get("current").addEventListener("change",imports);get("previous").addEventListener("change",imports);get("reportDate").addEventListener("change",imports);get("prevReportDate").addEventListener("change",imports);demos(base,null);
 </script></body></html>

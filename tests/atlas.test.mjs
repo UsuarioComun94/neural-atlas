@@ -51,3 +51,52 @@ test('el adaptador conserva cifras y advertencias de cobertura',()=>{
  const {adaptSeoReport}=app();const report=adaptSeoReport({...api,errors:[{code:'upstream_parse_failed'}]},'2026-12-02');
  assert.match(report.notes.join(' '),/HTML analizados: 5/);assert.match(report.notes.join(' '),/upstream_parse_failed/);
 });
+
+const lh=(patch={})=>({
+ lighthouseVersion:'13.0.0',fetchTime:'2026-12-03T12:00:00.000Z',
+ finalDisplayedUrl:'https://atlas.example/guia',configSettings:{formFactor:'mobile'},
+ audits:{'largest-contentful-paint':{numericValue:4600,numericUnit:'millisecond',scoreDisplayMode:'numeric'}},...patch
+});
+test('Lighthouse enlaza la URL final exacta, marca laboratorio y no cambia cobertura',()=>{
+ const {engine}=app();
+ const report={...before,pages:before.pages.map(p=>({...p,speed:undefined}))};
+ const joined=engine.withLighthouse(report,lh());
+ assert.equal(joined.pages[0].lighthouse.speed.kind,'lab');
+ assert.equal(joined.pages[0].lighthouse.speed.lcp_ms,4600);
+ assert.equal(joined.pages[0].lighthouse.profile,'móvil');
+ assert.equal(joined.complete,report.complete);
+ assert.equal(joined.issues,report.issues);
+ assert.equal(report.pages[0].lighthouse,undefined);
+ assert.ok(engine.actions(joined).some(a=>a.title==='Rendimiento + alcance orgánico'));
+});
+test('Lighthouse no sobrescribe campo ni inventa clics',()=>{
+ const {engine}=app();
+ const report={...before,pages:before.pages.map(p=>({...p,search:undefined,speed:{...p.speed,kind:'field',lcp_ms:1800}}))};
+ const joined=engine.withLighthouse(report,lh());
+ assert.equal(engine.speedOf(joined.pages[0]).lcp_ms,1800);
+ assert.equal(joined.pages[0].lighthouse.speed.lcp_ms,4600);
+ assert.ok(!engine.actions(joined).some(a=>a.title==='Rendimiento + alcance orgánico'));
+});
+test('Lighthouse rechaza otra URL, errores, unidades incorrectas y datos más antiguos',()=>{
+ const {engine}=app();
+ assert.throws(()=>engine.withLighthouse(before,lh({finalDisplayedUrl:'https://atlas.example/guia?otra'})),/no coincide/);
+ assert.throws(()=>engine.withLighthouse(before,lh({runtimeError:{code:'ERRORED_DOCUMENT_REQUEST'}})),/no terminó/);
+ assert.throws(()=>engine.withLighthouse(before,lh({audits:{'largest-contentful-paint':{numericValue:4.6,numericUnit:'second'}}})),/milisegundos/);
+ assert.throws(()=>engine.withLighthouse(before,lh({fetchTime:'2026-02-31T12:00:00Z'})),/fecha/);
+ assert.throws(()=>engine.withLighthouse(engine.withLighthouse(before,lh()),lh({fetchTime:'2026-12-02T12:00:00Z'})),/más reciente/);
+});
+test('entrada local Lighthouse agrega evidencia y preserva la válida si se carga un archivo inválido',async()=>{
+ const {get}=app();
+ get('current').files=[{size:100,text:async()=>JSON.stringify(before)}];
+ await get('current').events.change();
+ assert.equal(get('lighthouse').disabled,false);
+ const upload=async report=>{get('lighthouse').files=[{size:100,text:async()=>JSON.stringify(report)}];await get('lighthouse').events.change()};
+ await upload(lh());
+ assert.match(get('lab-results').textContent,/4600 ms · laboratorio/);
+ await upload(lh({finalDisplayedUrl:'https://otra.example/guia'}));
+ assert.match(get('lab-status').textContent,/No se agregó/);
+ assert.match(get('lab-results').textContent,/4600 ms · laboratorio/);
+ await get('demo').events.click();
+ assert.equal(get('lighthouse').disabled,true);
+ assert.match(get('lab-results').textContent,/no medido/);
+});

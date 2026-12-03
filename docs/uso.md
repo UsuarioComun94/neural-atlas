@@ -1,4 +1,4 @@
-# Uso y alcance de Neural Atlas 0.3
+# Uso y alcance de Neural Atlas 0.4
 
 El Atlas interpreta informes; no rastrea sitios ni escribe en el Auditor o en el portfolio. Abrí `index.html` desde una copia local del repositorio. Los informes se leen en el navegador; la app no los envía ni conserva entre sesiones.
 
@@ -19,6 +19,15 @@ Los botones VICS y Portfolio cargan las respectivas muestras registradas; no dis
 - **GEO:** acceso técnico, mención y cita con enlace son observaciones distintas. No extrapoles una muestra ni declares presencia cuando faltan mediciones.
 - **Privacidad:** para datos de propiedades privadas, usá archivos locales autorizados. No subas a GitHub credenciales ni datos de clientes.
 
+## Lighthouse local
+
+1. Abrí en Chrome una URL de prueba autorizada y ejecutá Lighthouse en DevTools. Guardá el reporte como JSON. Alternativamente, con Node y Chrome disponibles: `npx lighthouse https://sitio.example/pagina --only-categories=performance --output=json --output-path=./lighthouse.json`.
+2. En el Atlas abrí primero la auditoría actual real. En **Rendimiento · Lighthouse local**, cargá el JSON original de Lighthouse (hasta 5 MB, no una respuesta de la API de PageSpeed).
+3. El Atlas usa el LCP en milisegundos y muestra URL final, fecha UTC, perfil y versión. Exige que la URL final coincida con una del informe actual (incluye parámetros; ignora el fragmento). No añade páginas ni cambia la cobertura, la fecha de auditoría o el histórico.
+4. La última medición queda en la sesión para cada URL. Volvé a adjuntarla después de cargar otro informe o cerrar el Atlas. Si esa página ya trae datos de campo, el cruce usa esos datos y muestra Lighthouse por separado. Sin clics orgánicos no se infiere un cruce con tráfico. Para comparar mediciones de laboratorio, usá el mismo perfil y condiciones comparables.
+
+El SEO Auditor sigue siendo el rastreador. Katapulta puede aportar una segunda opinión manual sobre palabras clave y contenido; no hay conector, API, cuenta compartida ni dependencia. No mezcles sus sugerencias con métricas reales de Search Console.
+
 ## Seguimiento de acciones
 
 1. Cargá un informe. Las tarjetas agrupan hallazgos de una misma regla o de un mismo cruce. **Ver evidencia por URL** despliega cada observación.
@@ -33,4 +42,5 @@ En cada cruce, **Qué observamos** indica evidencia, **Qué sigue sin saberse** 
 - **0.1:** tres cruces, priorización básica, comparación e importación local.
 - **0.2:** muestras de VICS y Portfolio; cobertura del mini auditor visible; aislamiento por ruta del historial en Google Sites; pruebas reproducibles preparadas.
 - **0.3:** agrupación, fichas explicativas y seguimiento local implementados. Sin pruebas nuevas ejecutadas.
+- **0.4:** importación local de Lighthouse; cuatro pruebas dirigidas en Node aprobadas. No se hizo una corrida de Lighthouse sobre los sitios reales ni aceptación en navegador.
 - **1.0:** no publicada. Las verificaciones finales siguen aplazadas. Consultá el [roadmap](../ROADMAP.md) y el [registro de validación](validacion.md).

@@ -2,13 +2,17 @@
 
 Proyecto independiente para convertir resultados de auditorías SEO en un grafo explicable: qué pasó, en qué URL, qué evidencia lo respalda y cómo comprobar la corrección. El grafo no es un modelo neuronal entrenado.
 
-## Cómo abrir la candidata 0.3
+## Cómo abrir la candidata 0.4
 
 Descargá [`index.html`](index.html) y abrilo en un navegador. No requiere dependencias o servidor. El ejemplo inicial es simulado. Probá **Simular corrección** y **Simular corrida parcial** o importá los JSON de [`examples/`](examples/). Los botones **Abrir auditoría VICS** y **Abrir auditoría Portfolio** muestran muestras reales de solo lectura. [Resultados y límites](docs/validacion.md). Ejecutá `node --test tests/atlas.test.mjs` para repetir las comprobaciones. También se puede importar un JSON guardado de la demo del SEO Auditor con su fecha, sin activar conexiones. [Formato Atlas JSON v1](docs/atlas-json-v1.md).
 
+### Rendimiento local
+
+Después de abrir un informe real, agregá un reporte Lighthouse JSON para medir LCP de laboratorio por URL. No pide cuenta ni API. [Cómo ejecutarlo y cargarlo](docs/uso.md#lighthouse-local). El SEO Auditor se conserva como motor de rastreo; Katapulta queda como referencia manual opcional.
+
 ### Agrupación y seguimiento
 
-Cada tarjeta reúne hallazgos de la misma regla (o del mismo cruce), con recuento de URL y evidencia desglosada. Las fichas separan lo observado, lo que falta medir y cómo comprobarlo. El seguimiento manual permite guardar estado y nota durante la sesión y exportarlos a JSON por alcance. Para volver a verlos, cargá un informe del mismo alcance e importá el seguimiento. **Las pruebas de esta candidata están aplazadas.** [Guía y límites](docs/uso.md).
+Cada tarjeta reúne hallazgos de la misma regla (o del mismo cruce), con recuento de URL y evidencia desglosada. Las fichas separan lo observado, lo que falta medir y cómo comprobarlo. El seguimiento manual permite guardar estado y nota durante la sesión y exportarlos a JSON por alcance. Para volver a verlos, cargá un informe del mismo alcance e importá el seguimiento. **Cuatro controles específicos de Lighthouse pasaron en Node; la aceptación de navegador y la regresión final siguen pendientes.** [Guía y límites](docs/uso.md).
 
 ## Estado inicial
 
@@ -24,7 +28,7 @@ Cada tarjeta reúne hallazgos de la misma regla (o del mismo cruce), con recuent
 4. Separar GEO técnico, presencia y citas observadas. Cada observación debe identificar fuente, plataforma y fecha; no asignar un puntaje ficticio.
 5. Validar con el sitio de prueba y un sitio real autorizado; congelar la 1.0 cuando no queden fallos que impidan auditar o interpretar, muestren datos incorrectos o expongan información privada. Dejar solo tres mejoras prioritarias para 1.1.
 
-Fuentes base: SEO Auditor, Search Console autorizada (inspección solo en URLs prioritarias), PageSpeed/CrUX y Google Sheets para historial. GA4 y Bing Webmaster Tools son complementos no bloqueantes; Google Trends, Screaming Frog gratuito y validadores de marcado se usan para contraste, no como dependencias.
+Fuentes base: SEO Auditor, Search Console autorizada (inspección solo en URLs prioritarias), Lighthouse local para laboratorio, CrUX para campo cuando exista y JSON local para historial. GA4 y Bing Webmaster Tools son complementos no bloqueantes; Google Trends, Screaming Frog gratuito y validadores de marcado se usan para contraste, no como dependencias.
 
 Prueba de cierre: detectar de forma reproducible un conflicto de sitemap/noindex, corregirlo en un fixture propio y confirmar que desaparece en una corrida completa. Una corrida truncada no puede marcarlo como resuelto. En el sitio autorizado, el informe debe producir acciones justificadas y comprobables. Fuera de alcance: APIs pagas, rankings masivos, backlinks exhaustivos, entrenamiento neuronal y cambios automáticos.
 
