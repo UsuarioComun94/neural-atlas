@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Neural Atlas · SEO & GEO</title>
+<style>
+:root{color-scheme:dark;--bg:#0d0d18;--panel:#191929;--edge:#49416e;--ink:#f6f3ff;--muted:#c8bfdf;--accent:#bba2ff;--mint:#80eccc}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0,#26203f,transparent 45%),var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}main{width:min(70rem,calc(100% - 2rem));margin:2rem auto 4rem}h1{font-size:clamp(2rem,9vw,5rem);line-height:1;margin:.4em 0 .2em}.kicker{font-weight:800;color:var(--mint);letter-spacing:.16em}.lead,p,small,label{color:var(--muted)}button,input{font:inherit}button{color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:.6rem;padding:.65em .8em;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:3px}button[aria-pressed=true]{border-color:var(--mint);background:#233838}.bar{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}.files{display:flex;flex-wrap:wrap;gap:1rem;margin-block:1rem}.files input{display:block;max-width:100%;margin-top:.35rem}.panel,.item,details{border:1px solid var(--edge);border-radius:.7rem;padding:1rem;background:var(--panel);margin-top:.7rem;overflow-wrap:anywhere}.routes{display:grid;gap:.8rem;grid-template-columns:repeat(3,minmax(0,1fr))}.route{text-align:left;width:100%;display:block}.route b{display:block;color:var(--accent);margin-bottom:.4rem}.route span{color:var(--muted)}.route svg{display:block;width:100%;height:1.8rem;margin:.35rem 0}.route svg path{stroke:var(--edge);stroke-width:3}.route svg circle{fill:var(--accent)}.route[data-observed=true] svg path{stroke:var(--mint)}.route[data-observed=true] svg circle{fill:var(--mint)}h2{margin-top:2rem}h3{margin:.1rem 0 .4rem}.item p,.panel p{margin:.45rem 0}li{margin:.4rem 0}.muted{color:var(--muted)}#status{min-height:1.5rem}summary{cursor:pointer}@media(max-width:44rem){.routes{grid-template-columns:1fr}}
+</style>
+<body><main>
+<header><span class="kicker">SEO / GEO INTELLIGENCE · PROTOTIPO 0.1</span><h1>Neural Atlas</h1><p class="lead">Explorá qué datos sostienen cada hallazgo y cómo volver a comprobarlo.</p></header>
+<div class="bar"><button id="demo" type="button">Cargar ejemplo</button><button id="compareDemo" type="button">Simular corrección</button><button id="partialDemo" type="button">Simular corrida parcial</button></div>
+<div class="files"><label>Informe actual · Atlas JSON v1<input id="current" type="file" accept=".json,application/json"></label><label>Informe anterior · opcional<input id="previous" type="file" accept=".json,application/json"></label></div>
+<p id="status" role="status" aria-live="polite"></p>
+<section aria-labelledby="routes-title"><h2 id="routes-title">Explorá los cruces</h2><div id="routes" class="routes"></div><div id="routeDetail" class="panel" aria-live="polite"></div></section>
+<section><h2>Próximas acciones</h2><div id="actions"></div><details id="all" hidden><summary>Ver acciones restantes</summary><div id="extra"></div></details></section>
+<section><h2>Histórico de hallazgos</h2><div id="history"></div></section>
+<section><h2>GEO: señales por separado</h2><div id="geo"></div></section>
+<p class="muted">Funciona con archivos locales, sin enviar datos. No rastrea sitios, no modifica páginas ni estima citas.</p>
+</main><script>
+function atlas(){
+  const labels={crawl:"Rastreo",seo:"Google Search Console",speed:"PageSpeed / CrUX",geo:"Observación GEO"};
+  const severities={critical:4,high:3,medium:2,low:1,info:0};
+  function validUrl(x){try{const u=new URL(x);return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password&&!u.hash&&u.href===x;}catch{return false}}
+  function obj(x){return x&&typeof x==="object"&&!Array.isArray(x)}
+  function isText(x){return typeof x==="string"&&x.trim().length>0}
+  function dates(x){return isText(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x}
+  function validate(x){
+    if(!obj(x)||x.version!==1||!dates(x.date)||!isText(x.site)||!Array.isArray(x.pages)||!Array.isArray(x.issues)||!Array.isArray(x.geo??[]))throw Error("Se requiere un informe Atlas v1 válido: version, date, site, pages e issues.");
+    if(x.pages.length>5000||x.issues.length>30000||(x.geo??[]).length>5000)throw Error("El archivo supera los límites de esta versión.");
+    let origin;try{origin=new URL(x.site).origin;}catch{}if(!origin||!validUrl(origin+"/")||x.site!==origin)throw Error("site debe ser un origen HTTP/HTTPS sin ruta.");
+    const pages=new Map();
+    function url(v){return validUrl(v)&&new URL(v).origin===x.site}
+    function num(v,max=Infinity){return typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=max}
+    for(const p of x.pages){
+      if(!obj(p)||!url(p.url)||pages.has(p.url)||!Array.isArray(p.checked)||p.checked.some(z=>!isText(z)))throw Error("Página inválida, de otro sitio o duplicada.");
+      if(p.search!=null&&(!obj(p.search)||!dates(p.search.from)||!dates(p.search.to)||p.search.from>p.search.to||!Number.isInteger(p.search.impressions)||!num(p.search.impressions)||!Number.isInteger(p.search.clicks)||!num(p.search.clicks,p.search.impressions)||!isText(p.search.source)))throw Error("Métricas de búsqueda inválidas: "+p.url);
+      if(p.speed!=null&&(!obj(p.speed)||!["field","lab"].includes(p.speed.kind)||!num(p.speed.lcp_ms)||!isText(p.speed.source)||!dates(p.speed.date)))throw Error("Dato de rendimiento inválido: "+p.url);
+      if(p.index!=null&&(!obj(p.index)||!["indexed","excluded","unknown"].includes(p.index.status)||!dates(p.index.date)||!isText(p.index.source)))throw Error("Estado de indexación inválido: "+p.url);
+      pages.set(p.url,p);
+    }
+    const seen=new Set();
+    for(const i of x.issues){
+      if(!obj(i)||!pages.has(i.url)||!isText(i.rule)||!isText(i.category)||!Object.hasOwn(severities,i.severity)||!isText(i.evidence)||!isText(i.recommendation)||!isText(i.source))throw Error("Hallazgo sin URL válida, regla, fuente o evidencia.");
+      const k=JSON.stringify([i.url,i.rule]);if(seen.has(k))throw Error("Hallazgo repetido por URL y regla.");seen.add(k);
+    }
+    for(const g of x.geo??[]){
+      if(!obj(g)||!["access","mention","citation"].includes(g.signal)||!["observed","not_observed","not_measured"].includes(g.status)||!isText(g.platform)||!isText(g.source)||!dates(g.date)||!isText(g.evidence))throw Error("Observación GEO inválida.");
+      if(g.signal==="citation"&&g.status==="observed"&&(!validUrl(g.link)||new URL(g.link).origin!==x.site))throw Error("Una cita del sitio necesita un enlace válido a ese sitio.");
+    }
+    return {...x,geo:x.geo??[]};
+  }
+  const key=i=>JSON.stringify([i.url,i.rule]);
+  function compare(prev,curr){
+    const b=validate(curr);if(!prev)return b.issues.map(i=>({...i,lifecycle:"observed"}));
+    const a=validate(prev);if(a.site!==b.site||b.date<=a.date)throw Error("Compará el mismo sitio con una corrida de fecha anterior.");
+    const old=new Set(a.issues.map(key)), now=new Set(b.issues.map(key));
+    const pages=new Map(b.pages.map(p=>[p.url,new Set(p.checked)]));
+    return b.issues.map(i=>({...i,lifecycle:old.has(key(i))?"recurrent":"new"})).concat(
+      a.issues.filter(i=>!now.has(key(i))).map(i=>({...i,lifecycle:b.complete===true&&pages.get(i.url)?.has(i.rule)?"resolved":"unverified"})));
+  }
+  function actions(data){
+    const x=validate(data),pages=new Map(x.pages.map(p=>[p.url,p]));
+    const result=x.issues.map(i=>{
+      const p=pages.get(i.url);
+      const title=i.rule==="TECH-005"?"Sitemap + noindex + indexación":"Hallazgo "+i.rule;
+      const evidence=i.evidence+(i.rule==="TECH-005"?" · Indexación: "+(p.index&&p.index.status!=="unknown"?({indexed:"Indexada",excluded:"Excluida"})[p.index.status]+" ("+p.index.source+", "+p.index.date+")":"No medida"):"");
+      return {...i,title,evidence,priority:severities[i.severity],kind:"Hallazgo",verify:i.rule==="TECH-005"?"Repetí el rastreo. Si la URL debe indexarse, verificá la directiva y después consultá Inspección de URLs. Si debe quedar fuera, revisá el sitemap.":"Volvé a ejecutar la regla en esa URL y contrastá la evidencia."};
+    });
+    for(const p of x.pages){
+      if(p.search?.impressions>=100&&p.search.clicks/p.search.impressions<0.02&&isText(p.title))result.push({url:p.url,title:"Impresiones + CTR + título",evidence:p.search.impressions+" impresiones; CTR "+(100*p.search.clicks/p.search.impressions).toFixed(2)+"%; título: "+p.title+" · "+p.search.from+" a "+p.search.to,source:p.search.source+" + "+labels.crawl,kind:"Hipótesis",priority:2,recommendation:"Revisá consultas, posición, intención y cambios de título en el buscador antes de editar. El título no queda identificado como causa.",verify:"Compará CTR en períodos y segmentos equivalentes tras el cambio."});
+      if(p.speed?.lcp_ms>4000&&p.search?.clicks>0)result.push({url:p.url,title:"Rendimiento + alcance orgánico",evidence:"LCP "+p.speed.lcp_ms+" ms ("+(p.speed.kind==="lab"?"laboratorio":"campo")+", "+p.speed.date+"); "+p.search.clicks+" clics orgánicos, "+p.search.from+" a "+p.search.to,source:p.speed.source+" + "+p.search.source,kind:"Cruce observado",priority:2,recommendation:"Inspeccioná el elemento LCP y priorizá esta URL por su alcance. No atribuyas el tráfico al LCP.",verify:"Repetí la misma prueba en condiciones comparables; contrastá datos de campo si existen."});
+    }
+    return result.sort((a,b)=>b.priority-a.priority||a.url.localeCompare(b.url)||a.title.localeCompare(b.title));
+  }
+  return {validate,compare,actions};
+}
+const engine=atlas(), base={"version":1,"site":"https://atlas.example","date":"2026-12-01","complete":true,"pages":[{"url":"https://atlas.example/guia","checked":["TECH-005"],"title":"Guía","search":{"source":"Search Console simulada","impressions":640,"clicks":8,"from":"2026-11-01","to":"2026-11-30"},"speed":{"source":"PageSpeed simulado","kind":"lab","lcp_ms":4700,"date":"2026-12-01"}}],"issues":[{"rule":"TECH-005","category":"technical","severity":"high","url":"https://atlas.example/guia","evidence":"La URL está en el sitemap y declara noindex.","recommendation":"Confirmá si esta página debe ser indexable antes de cambiar la directiva o el sitemap.","source":"Rastreo simulado"}],"geo":[{"signal":"access","status":"observed","platform":"Buscador de ejemplo","source":"robots.txt simulado","date":"2026-12-01","evidence":"No se detectó un bloqueo para el agente de búsqueda en esta URL de ejemplo."}]}, fixed={"version":1,"site":"https://atlas.example","date":"2026-12-02","complete":true,"pages":[{"url":"https://atlas.example/guia","checked":["TECH-005"],"title":"Guía","search":{"source":"Search Console simulada","impressions":640,"clicks":8,"from":"2026-11-01","to":"2026-11-30"},"speed":{"source":"PageSpeed simulado","kind":"lab","lcp_ms":4700,"date":"2026-12-01"}}],"issues":[],"geo":[{"signal":"access","status":"observed","platform":"Buscador de ejemplo","source":"robots.txt simulado","date":"2026-12-01","evidence":"No se detectó un bloqueo para el agente de búsqueda en esta URL de ejemplo."}]};
+const get=id=>document.getElementById(id), add=(p,t,v,c)=>{const n=document.createElement(t); if(v!=null)n.textContent=v;if(c)n.className=c;p.append(n);return n};
+const routes=[
+ {title:"Sitemap → Noindex → Indexación",action:"Sitemap + noindex + indexación",detail:"El Auditor observa directivas y sitemap. Inspección de URLs, si está disponible, aporta la observación de Google. La ausencia de impresiones no demuestra exclusión."},
+ {title:"Impresiones → CTR → Título",action:"Impresiones + CTR + título",detail:"Pauta exploratoria del prototipo: al menos 100 impresiones y CTR inferior al 2 %. No es un estándar SEO ni prueba que el título sea la causa."},
+ {title:"LCP → Clics orgánicos",action:"Rendimiento + alcance orgánico",detail:"Un LCP mayor a 4 s junto a clics orgánicos ayuda a decidir qué URL revisar. Un dato de laboratorio no se presenta como experiencia de campo."}
+];
+const lifecycle={observed:"Observado",recurrent:"Recurrente",new:"Nuevo",resolved:"Resuelto",unverified:"Sin verificar"};
+let now=null, prev=null, sample=false, selected=0, epoch=0;
+function draw(){
+ const targets=["routes","routeDetail","actions","extra","history","geo"];targets.forEach(id=>get(id).replaceChildren());
+ const a=now?engine.actions(now):[], h=now?engine.compare(prev,now):[];
+ get("status").textContent=now?(sample?"Datos simulados · ":"Informe local · ")+now.site+" · "+now.date+(now.complete===true?" · Cobertura declarada completa":" · Cobertura parcial o no declarada"):"Cargá el ejemplo o importá un informe para empezar.";
+ routes.forEach((r,i)=>{const button=add(get("routes"),"button",null,"route");button.type="button";button.setAttribute("aria-pressed",String(i===selected));add(button,"b",r.title);
+ const n=a.filter(z=>z.title===r.action).length;
+ const eligible=now?.pages.some(p=>i===0?p.checked.includes("TECH-005"):i===1?p.search&&p.title:p.speed&&p.search);
+ button.setAttribute("data-observed",String(n>0));const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 160 24");svg.setAttribute("aria-hidden","true");function shape(tag,attrs){const el=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);svg.append(el)}shape("path",{d:"M15 12 H145"});[15,80,145].forEach(cx=>shape("circle",{cx,cy:12,r:6}));button.append(svg);add(button,"span",n?n+" señal(es)":eligible?"Sin señal en la muestra":"No medido");button.addEventListener("click",()=>{selected=i;draw();get("routes").querySelectorAll("button")[i].focus()})});
+ const choice=routes[selected];add(get("routeDetail"),"h3",choice.title);add(get("routeDetail"),"p",choice.detail);
+ for(const match of a.filter(x=>x.title===choice.action).slice(0,6))add(get("routeDetail"),"p",match.url+" · "+match.evidence);
+ if(!a.length)add(get("actions"),"p","No hay acciones respaldadas por los datos cargados.");
+ a.forEach((item,i)=>{const el=add(i<3?get("actions"):get("extra"),"article",null,"item");add(el,"small",item.kind+" · "+item.source);add(el,"h3",item.title);add(el,"p",item.url);add(el,"p",item.evidence);add(el,"p","Qué revisar: "+item.recommendation);add(el,"p","Cómo comprobar: "+item.verify)});
+ get("all").hidden=a.length<=3;
+ if(!h.length)add(get("history"),"p","Sin hallazgos en los informes cargados.");
+ else{const ul=add(get("history"),"ul");h.forEach(i=>add(ul,"li",lifecycle[i.lifecycle]+" · "+i.rule+" · "+i.url))}
+ const geoLabels={access:"Acceso técnico",mention:"Mención",citation:"Cita con enlace"};
+ const gs={observed:"Observado",not_observed:"No observado en la muestra",not_measured:"No medido"};
+ for(const signal of Object.keys(geoLabels)){const el=add(get("geo"),"article",null,"item");add(el,"h3",geoLabels[signal]);const rows=now?.geo.filter(g=>g.signal===signal)||[];if(!rows.length)add(el,"p","No medido");for(const g of rows){add(el,"p",gs[g.status]+" · "+g.platform+" · "+g.date+" · "+g.source);add(el,"p",g.evidence+(g.link?" · "+g.link:""))}}
+}
+function apply(a,b,demo){engine.compare(b,a);now=engine.validate(a);prev=b;sample=demo;draw()}
+function demos(current,previous){epoch++;get("current").value="";get("previous").value="";apply(current,previous,true)}
+async function read(input){const file=input.files[0];if(!file)return null;if(file.size>2_000_000)throw Error("Usá un JSON de hasta 2 MB.");return engine.validate(JSON.parse(await file.text()))}
+async function imports(){const n=++epoch;try {const [a,b]=await Promise.all([read(get("current")),read(get("previous"))]);if(n!==epoch)return;if(!a){now=prev=null;sample=false;draw();return}apply(a,b,false)}catch(e){if(n!==epoch)return;now=prev=null;sample=false;draw();get("status").textContent="No se pudo cargar el informe: "+e.message}}
+get("demo").addEventListener("click",()=>demos(base,null));get("compareDemo").addEventListener("click",()=>demos(fixed,base));get("partialDemo").addEventListener("click",()=>demos({...fixed,complete:false},base));get("current").addEventListener("change",imports);get("previous").addEventListener("change",imports);demos(base,null);
+</script></body></html>
