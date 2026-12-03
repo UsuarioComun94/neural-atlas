@@ -13,6 +13,7 @@
 <section class="panel" aria-labelledby="lab-title"><h2 id="lab-title">Rendimiento · Lighthouse local</h2><div class="files"><label>Agregar informe Lighthouse JSON<input id="lighthouse" type="file" accept=".json,application/json" disabled></label></div><p id="lab-status" role="status"></p><div id="lab-results"></div></section>
 <section aria-labelledby="routes-title"><h2 id="routes-title">Explorá los cruces</h2><div id="routes" class="routes"></div><div id="routeDetail" class="panel" aria-live="polite"></div></section>
 <section><h2>Próximas acciones</h2><p>Los hallazgos de una misma regla aparecen juntos. El seguimiento manual no cambia el resultado del Auditor.</p><div class="bar tracking-tools"><button id="trackingExport" type="button" disabled>Exportar seguimiento JSON</button><label>Importar seguimiento del sitio activo<input id="trackingImport" type="file" accept=".json,application/json" disabled></label></div><p id="trackingStatus" role="status">Guardá cada acción y exportá el archivo para conservarla al cerrar.</p><div id="actions"></div><details id="all" hidden><summary>Ver acciones restantes</summary><div id="extra"></div></details><details id="trackingArchive" hidden><summary>Seguimientos sin hallazgos en los informes cargados</summary><div id="trackingArchiveRows"></div></details></section>
+<section id="repeat-audit" aria-labelledby="repeat-title"><h2 id="repeat-title">Cinco controles de arquitectura</h2><p>Se vuelven a evaluar al abrir cada informe. Esto no cambia el sitio ni crea páginas.</p><div class="files"><label>Evidencia de otras fuentes · JSON opcional<input id="audit-evidence" type="file" accept=".json,application/json" disabled></label></div><p id="audit-evidence-status" role="status"></p><div id="repeat-coverage"></div><div id="repeat-rows"></div></section>
 <section id="architecture" aria-labelledby="architecture-title" hidden><h2 id="architecture-title">Arquitectura y contenido · VICS</h2><p id="architecture-limits" class="muted"></p><div id="architecture-rows"></div></section>
 <section><h2>Histórico de hallazgos</h2><div id="history"></div></section>
 <section><h2>GEO: señales por separado</h2><div id="geo"></div></section>
@@ -40,6 +41,40 @@ function atlas(){
     if(!page)throw Error("La URL final de Lighthouse no coincide con ninguna página del informe actual.");
     if(page.lighthouse&&Date.parse(page.lighthouse.testedAt)>Date.parse(observation.testedAt))throw Error("Ya hay una medición más reciente para esta URL.");
     return {...active,pages:active.pages.map(p=>p===page?{...p,lighthouse:observation}:p)};
+  }
+  const reviewControls=[
+    {key:"contacto",title:"Contacto y destino de los CTA",rules:["ATLAS-CTA-EXTERNAL"],verify:"Revisar enlaces visibles y su destino, sin enviar formularios ni mensajes."},
+    {key:"idioma",title:"Portadas, navegación e idioma",rules:["ATLAS-PARTIAL-TRANSLATION","ATLAS-TITLE-DUP"],verify:"Revisar los destinos internos y comprobar el texto y títulos por idioma."},
+    {key:"servicio",title:"Guía informativa frente a página de servicio",rules:[],verify:"Cruzar intención con inventario y consultas por URL antes de recomendar una nueva página."},
+    {key:"faq",title:"Preguntas frecuentes antes de contratar",rules:[],verify:"Distinguir preguntas publicadas de preguntas observadas en clientes; verificar vigencia."},
+    {key:"agenda",title:"Demanda para una página de agenda o servicio específico",rules:[],verify:"No aconsejar una nueva URL sin validar demanda, oferta distinta y cobertura del inventario."}
+  ];
+  const sourcesReview={inspeccion:"Inspección pública",faq:"FAQ público",serp:"Resultados públicos",clientes:"Preguntas anonimizadas",bing:"Bing Keyword Research",trends:"Google Trends",katapulta:"Katapulta",gsc:"Search Console · observación"};
+  function publicUrl(value){if(typeof value!=="string"||value.length>2000||!validUrl(value))throw Error("URL de evidencia inválida.");return new URL(value)}
+  function validateEvidence(report,file){
+    if(!report||!obj(file)||file.kind!=="neural-atlas-audit-evidence"||file.version!==1||file.site!==report.site||file.scope!==report.scope||file.auditDate!==report.date||!Array.isArray(file.observations)||file.observations.length>200)throw Error("La evidencia debe coincidir con el sitio, alcance y fecha del informe actual.");
+    return {kind:file.kind,version:1,site:file.site,scope:file.scope,auditDate:file.auditDate,observations:file.observations.map(o=>{
+      if(!obj(o)||!reviewControls.some(c=>c.key===o.control)||!Object.hasOwn(sourcesReview,o.source)||!dates(o.date)||!isText(o.note)||o.note.length>1000)throw Error("Observación inválida: revisá control, fuente, fecha y nota.");
+      if(o.url!=null){const u=publicUrl(o.url),base=new URL(report.scope).pathname;if(u.origin!==report.site||!(u.pathname.startsWith(base)||u.pathname===base.slice(0,-1)))throw Error("Una URL de evidencia queda fuera del sitio o alcance.");}
+      if(o.reference!=null)publicUrl(o.reference);
+      return {control:o.control,source:o.source,date:o.date,note:o.note,url:o.url??null,reference:o.reference??null};
+    })};
+  }
+  function auditReview(report){
+    if(!report)return null;
+    const evidence=report.architectureEvidence?validateEvidence(report,report.architectureEvidence).observations:[];
+    const sourceCounts=Object.fromEntries(Object.keys(sourcesReview).map(key=>[key,evidence.filter(o=>o.source===key).length]));
+    const coverage={pages:report.pages.length,complete:report.complete===true,searchPages:0,labPages:0,fieldPages:0,sourceCounts};
+    for(const p of report.pages){
+      if(p.search)coverage.searchPages++;
+      if(p.speed?.kind==="lab"||p.lighthouse?.speed?.kind==="lab")coverage.labPages++;
+      if(p.speed?.kind==="field")coverage.fieldPages++;
+    }
+    return {coverage,rows:reviewControls.map(c=>{
+      const findings=report.issues.filter(i=>c.rules.includes(i.rule));
+      const observations=evidence.filter(o=>o.control===c.key);
+      return {...c,findings,observations,status:findings.length?"Hallazgos del informe":observations.length?"Evidencia adjunta · revisión humana":"Sin verificar",labels:sourcesReview};
+    })};
   }
   const labels={crawl:"Rastreo",seo:"Google Search Console",speed:"PageSpeed / CrUX",geo:"Observación GEO"};
   const severities={critical:4,high:3,medium:2,low:1,info:0};
@@ -73,7 +108,9 @@ function atlas(){
       if(!obj(g)||!["access","mention","citation"].includes(g.signal)||!["observed","not_observed","not_measured"].includes(g.status)||!isText(g.platform)||!isText(g.source)||!dates(g.date)||!isText(g.evidence))throw Error("Observación GEO inválida.");
       if(g.signal==="citation"&&g.status==="observed"&&(!validUrl(g.link)||new URL(g.link).origin!==x.site))throw Error("Una cita del sitio necesita un enlace válido a ese sitio.");
     }
-    return {...x,scope,notes:x.notes??[],geo:x.geo??[]};
+    const report={...x,scope,notes:x.notes??[],geo:x.geo??[]};
+    if(x.architectureEvidence!=null)report.architectureEvidence=validateEvidence(report,x.architectureEvidence);
+    return report;
   }
   const key=i=>JSON.stringify([i.url,i.rule]);
   function compare(prev,curr){
@@ -99,7 +136,7 @@ function atlas(){
     }
     return result.sort((a,b)=>b.priority-a.priority||a.url.localeCompare(b.url)||a.title.localeCompare(b.title));
   }
-  return {validate,compare,actions,withLighthouse,speedOf};
+  return {validate,compare,actions,withLighthouse,speedOf,validateEvidence,auditReview};
 }
 function adaptSeoReport(data,date){
   if(data.engine?.name!=="seo-auditor"||typeof data.engine.commit!=="string"||data.coverage?.sample_only!==true||!Array.isArray(data.pages)||!Array.isArray(data.issues))throw Error("No es una respuesta reconocida del Auditor.");
@@ -242,8 +279,42 @@ function drawArchitecture(report,isSample){
   for(const id of sources){const [label,url]=architectureVics.refs[id];const li=add(ul,"li");const link=add(li,"a",label);link.href=url;link.style?.setProperty("color","var(--accent)");}
  }
 }
+const vicsAuditEvidence={"kind":"neural-atlas-audit-evidence","version":1,"site":"https://vicsolutions.us","scope":"https://vicsolutions.us/","auditDate":"2026-12-02","observations":[{"control":"contacto","source":"inspeccion","date":"2026-12-03","url":"https://vicsolutions.us/","reference":"https://vicsolutions.us/","note":"Tres botones del carrusel en español apuntan a themexriver.com, mientras que otros usan el WhatsApp publicado por VICS. Se verificaron destinos visibles; no se envió ningún mensaje."},{"control":"contacto","source":"inspeccion","date":"2026-12-03","url":"https://vicsolutions.us/en/","reference":"https://vicsolutions.us/en/","note":"La revisión pública de la portada inglesa mostró los mismos enlaces de plantilla en el carrusel."},{"control":"idioma","source":"inspeccion","date":"2026-12-03","url":"https://vicsolutions.us/en/","reference":"https://vicsolutions.us/en/","note":"La página en inglés todavía muestra la descripción de agenda en español. La revisión no certifica todas las traducciones del sitio."},{"control":"servicio","source":"inspeccion","date":"2026-12-03","url":"https://vicsolutions.us/que-es-la-automatizacion-empresarial/","reference":"https://vicsolutions.us/que-es-la-automatizacion-empresarial/","note":"La guía es informativa; la portada ofrece procesos automáticos a medida. La muestra no permite afirmar que falte una página comercial en todo el dominio."},{"control":"servicio","source":"serp","date":"2026-12-03","reference":"https://www.ibm.com/es-es/think/topics/business-automation","note":"Ejemplo público de formato informativo. No acredita volumen, posición, mercado ni demanda de VICS."},{"control":"faq","source":"faq","date":"2026-12-03","url":"https://vicsolutions.us/preguntas-frecuentes/","reference":"https://vicsolutions.us/preguntas-frecuentes/","note":"El FAQ público aborda implementación, contrato, pagos y migración. No se midió frecuencia de preguntas ni visibilidad orgánica."},{"control":"agenda","source":"inspeccion","date":"2026-12-03","url":"https://vicsolutions.us/","reference":"https://vicsolutions.us/","note":"La oferta de agenda automática aparece en portada. Sin datos de demanda ni consultas autorizadas, no se justifica concluir que necesita una landing propia."}]};
+function drawRepeat(report,isSample){
+ const rows=get("repeat-rows"), meta=get("repeat-coverage"), input=get("audit-evidence");
+ rows.replaceChildren();meta.replaceChildren();input.disabled=!report||isSample;
+ if(!report){add(meta,"p","Cargá un informe para ejecutar los controles.");return;}
+ const out=engine.auditReview(report), c=out.coverage;
+ add(meta,"p",(isSample?"Ejemplo simulado · ":"")+"Rastreo: "+c.pages+" páginas del informe · "+(c.complete?"cobertura declarada completa":"cobertura parcial o no declarada")+".");
+ add(meta,"p","Métricas de búsqueda: "+(c.searchPages?c.searchPages+" URL(s) con datos normalizados":"No medido")+" · Lighthouse u otro laboratorio: "+(c.labPages||"No medido")+" · Campo: "+(c.fieldPages||"No medido")+".");
+ const sourceLine=Object.entries(c.sourceCounts).map(([k,count])=>out.rows[0].labels[k]+": "+(count||"No medido"));
+ add(meta,"p",sourceLine.join(" · "));
+ for(const r of out.rows){
+  const card=add(rows,"article",null,"item");
+  add(card,"h3",r.title);add(card,"p",r.status);
+  for(const f of r.findings)add(card,"p",f.url+" · "+f.evidence+" · "+f.source);
+  for(const o of r.observations){
+   add(card,"p",r.labels[o.source]+" · "+o.date+(o.url?" · "+o.url:"")+": "+o.note);
+   if(o.reference){const link=add(card,"a","Abrir fuente");link.href=o.reference;link.rel="noopener noreferrer";link.style?.setProperty("color","var(--accent)");}
+  }
+  add(card,"p","Comprobación: "+r.verify);
+ }
+}
+async function importAuditEvidence(){
+ const input=get("audit-evidence"),file=input.files[0],reference=now,serial=epoch;
+ if(!file)return;input.value="";
+ try{
+  if(!reference||sample)throw Error("Cargá primero una auditoría real.");
+  if(file.size>1_000_000)throw Error("El JSON de evidencia supera 1 MB.");
+  const json=JSON.parse(await file.text());
+  if(serial!==epoch||reference!==now)return;
+  now={...reference,architectureEvidence:engine.validateEvidence(reference,json)};draw();
+  get("audit-evidence-status").textContent="Evidencia aplicada a los cinco controles de esta corrida.";
+ }catch(e){if(serial===epoch&&reference===now)get("audit-evidence-status").textContent="No se agregó la evidencia: "+e.message;}
+}
 function draw(){
  drawArchitecture(now,sample);
+ drawRepeat(now,sample);
  const targets=["routes","routeDetail","actions","extra","history","geo","scopeNotes","trackingArchiveRows"];targets.forEach(id=>get(id).replaceChildren());
  const lab=get("lab-results");lab.replaceChildren();
  get("lighthouse").disabled=!now||sample;
@@ -290,10 +361,10 @@ function draw(){
  const gs={observed:"Observado",not_observed:"No observado en la muestra",not_measured:"No medido"};
  for(const signal of Object.keys(geoLabels)){const el=add(get("geo"),"article",null,"item");add(el,"h3",geoLabels[signal]);const rows=now?.geo.filter(g=>g.signal===signal)||[];if(!rows.length)add(el,"p","No medido");for(const g of rows){add(el,"p",gs[g.status]+" · "+g.platform+" · "+g.date+" · "+g.source);add(el,"p",g.evidence+(g.link?" · "+g.link:""))}}
 }
-function apply(a,b,demo){engine.compare(b,a);get("lab-status").textContent="";now=engine.validate({...a,pages:a.pages.map(p=>{const {lighthouse,...rest}=p;return rest})});prev=b;sample=demo;trackingStatus("Guardá cada acción y exportá el archivo para conservarla al cerrar.");draw()}
+function apply(a,b,demo){engine.compare(b,a);get("lab-status").textContent="";get("audit-evidence-status").textContent="";now=engine.validate({...a,pages:a.pages.map(p=>{const {lighthouse,...rest}=p;return rest})});prev=b;sample=demo;trackingStatus("Guardá cada acción y exportá el archivo para conservarla al cerrar.");draw()}
 function demos(current,previous){epoch++;get("current").value="";get("previous").value="";apply(current,previous,true)}
 async function read(input){const file=input.files[0];if(!file)return null;if(file.size>2_000_000)throw Error("Usá un JSON de hasta 2 MB.");const json=JSON.parse(await file.text());return engine.validate(json?.version===1?json:adaptSeoReport(json,input===get("previous")?get("prevReportDate").value:get("reportDate").value));}
-async function imports(){get("lab-status").textContent="";const n=++epoch;try {const [a,b]=await Promise.all([read(get("current")),read(get("previous"))]);if(n!==epoch)return;if(!a){now=prev=null;sample=false;draw();return}apply(a,b,false)}catch(e){if(n!==epoch)return;now=prev=null;sample=false;draw();get("status").textContent="No se pudo cargar el informe: "+e.message}}
+async function imports(){get("lab-status").textContent="";get("audit-evidence-status").textContent="";const n=++epoch;try {const [a,b]=await Promise.all([read(get("current")),read(get("previous"))]);if(n!==epoch)return;if(!a){now=prev=null;sample=false;draw();return}apply(a,b,false)}catch(e){if(n!==epoch)return;now=prev=null;sample=false;draw();get("status").textContent="No se pudo cargar el informe: "+e.message}}
 async function importLighthouse(){
  const input=get("lighthouse"),file=input.files[0],reference=now,serial=epoch;
  if(!file)return;
@@ -308,6 +379,7 @@ async function importLighthouse(){
  }catch(e){if(serial===epoch&&reference===now)get("lab-status").textContent="No se agregó la medición: "+e.message}
 }
 get("lighthouse").addEventListener("change",importLighthouse);
+get("audit-evidence").addEventListener("change",importAuditEvidence);
 get("trackingExport").addEventListener("click",exportTracking);get("trackingImport").addEventListener("change",importTracking);
-get("vics").addEventListener("click",()=>{epoch++;get("current").value="";get("previous").value="";apply(observed["vics.json"],null,false)});get("portfolio").addEventListener("click",()=>{epoch++;get("current").value="";get("previous").value="";apply(observed["portfolio.json"],null,false)});get("demo").addEventListener("click",()=>demos(base,null));get("compareDemo").addEventListener("click",()=>demos(fixed,base));get("partialDemo").addEventListener("click",()=>demos({...fixed,complete:false},base));get("current").addEventListener("change",imports);get("previous").addEventListener("change",imports);get("reportDate").addEventListener("change",imports);get("prevReportDate").addEventListener("change",imports);demos(base,null);
+get("vics").addEventListener("click",()=>{epoch++;get("current").value="";get("previous").value="";apply({...observed["vics.json"],architectureEvidence:vicsAuditEvidence},null,false)});get("portfolio").addEventListener("click",()=>{epoch++;get("current").value="";get("previous").value="";apply(observed["portfolio.json"],null,false)});get("demo").addEventListener("click",()=>demos(base,null));get("compareDemo").addEventListener("click",()=>demos(fixed,base));get("partialDemo").addEventListener("click",()=>demos({...fixed,complete:false},base));get("current").addEventListener("change",imports);get("previous").addEventListener("change",imports);get("reportDate").addEventListener("change",imports);get("prevReportDate").addEventListener("change",imports);demos(base,null);
 </script></body></html>

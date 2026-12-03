@@ -1,0 +1,64 @@
+{
+  "kind": "neural-atlas-audit-evidence",
+  "version": 1,
+  "site": "https://vicsolutions.us",
+  "scope": "https://vicsolutions.us/",
+  "auditDate": "2026-12-02",
+  "observations": [
+    {
+      "control": "contacto",
+      "source": "inspeccion",
+      "date": "2026-12-03",
+      "url": "https://vicsolutions.us/",
+      "reference": "https://vicsolutions.us/",
+      "note": "Tres botones del carrusel en español apuntan a themexriver.com, mientras que otros usan el WhatsApp publicado por VICS. Se verificaron destinos visibles; no se envió ningún mensaje."
+    },
+    {
+      "control": "contacto",
+      "source": "inspeccion",
+      "date": "2026-12-03",
+      "url": "https://vicsolutions.us/en/",
+      "reference": "https://vicsolutions.us/en/",
+      "note": "La revisión pública de la portada inglesa mostró los mismos enlaces de plantilla en el carrusel."
+    },
+    {
+      "control": "idioma",
+      "source": "inspeccion",
+      "date": "2026-12-03",
+      "url": "https://vicsolutions.us/en/",
+      "reference": "https://vicsolutions.us/en/",
+      "note": "La página en inglés todavía muestra la descripción de agenda en español. La revisión no certifica todas las traducciones del sitio."
+    },
+    {
+      "control": "servicio",
+      "source": "inspeccion",
+      "date": "2026-12-03",
+      "url": "https://vicsolutions.us/que-es-la-automatizacion-empresarial/",
+      "reference": "https://vicsolutions.us/que-es-la-automatizacion-empresarial/",
+      "note": "La guía es informativa; la portada ofrece procesos automáticos a medida. La muestra no permite afirmar que falte una página comercial en todo el dominio."
+    },
+    {
+      "control": "servicio",
+      "source": "serp",
+      "date": "2026-12-03",
+      "reference": "https://www.ibm.com/es-es/think/topics/business-automation",
+      "note": "Ejemplo público de formato informativo. No acredita volumen, posición, mercado ni demanda de VICS."
+    },
+    {
+      "control": "faq",
+      "source": "faq",
+      "date": "2026-12-03",
+      "url": "https://vicsolutions.us/preguntas-frecuentes/",
+      "reference": "https://vicsolutions.us/preguntas-frecuentes/",
+      "note": "El FAQ público aborda implementación, contrato, pagos y migración. No se midió frecuencia de preguntas ni visibilidad orgánica."
+    },
+    {
+      "control": "agenda",
+      "source": "inspeccion",
+      "date": "2026-12-03",
+      "url": "https://vicsolutions.us/",
+      "reference": "https://vicsolutions.us/",
+      "note": "La oferta de agenda automática aparece en portada. Sin datos de demanda ni consultas autorizadas, no se justifica concluir que necesita una landing propia."
+    }
+  ]
+}

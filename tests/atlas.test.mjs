@@ -114,3 +114,42 @@ test('Arquitectura VICS: cinco decisiones y fuentes sin trasladarlas al portfoli
  assert.equal(get('architecture').hidden,true);
  assert.equal(get('architecture-rows').children.length,0);
 });
+
+const reviewFile=read('audits/vics-evidence.json');
+test('Controles repetibles: procesa VICS y declara fuentes faltantes',()=>{
+ const {get}=app(); get('vics').events.click();
+ assert.equal(get('repeat-rows').children.length,5);
+ assert.match(get('repeat-rows').textContent,/Hallazgos del informe/);
+ assert.match(get('repeat-rows').textContent,/sin datos de demanda/i);
+ assert.match(get('repeat-coverage').textContent,/Bing Keyword Research: No medido/);
+ assert.match(get('repeat-coverage').textContent,/Métricas de búsqueda: No medido/);
+ assert.match(get('repeat-coverage').textContent,/cobertura parcial/);
+ get('portfolio').events.click();
+ assert.equal(get('repeat-rows').children.length,5);
+ assert.doesNotMatch(get('repeat-rows').textContent,/themexriver\.com|implementación, contrato, pagos/);
+});
+test('Controles repetibles: adjunta evidencia solo al mismo sitio, alcance y fecha',async()=>{
+ const {engine,get}=app(); get('vics').events.click();
+ const loadEvidence=async data=>{get('audit-evidence').files=[{size:200,text:async()=>JSON.stringify(data)}];await get('audit-evidence').events.change()};
+ const obs={control:'agenda',source:'bing',date:'2026-12-03',note:'Idea de prueba, no demanda confirmada.'};
+ const sample={...reviewFile,observations:[obs]};
+ await loadEvidence(sample);
+ assert.match(get('audit-evidence-status').textContent,/Evidencia aplicada/);
+ assert.match(get('repeat-coverage').textContent,/Bing Keyword Research: 1/);
+ await loadEvidence({...sample,auditDate:'2026-12-01'});
+ assert.match(get('audit-evidence-status').textContent,/No se agregó/);
+ assert.match(get('repeat-coverage').textContent,/Bing Keyword Research: 1/);
+ assert.throws(()=>engine.validateEvidence(vics,{...sample,observations:[{...obs,url:'https://otro.example/'}]}),/fuera/);
+ assert.throws(()=>engine.validateEvidence(vics,{...sample,scope:'https://vicsolutions.us/en/'}),/coincidir/);
+ assert.throws(()=>engine.validateEvidence(vics,{...sample,observations:[{...obs,reference:'javascript:alert(1)'}]}),/inválida/);
+});
+test('Controles repetibles: reevaluación con Lighthouse no lo presenta como campo',async()=>{
+ const {get}=app();
+ get('current').files=[{size:100,text:async()=>JSON.stringify({...before,pages:before.pages.map(({speed,...p})=>p)})}];
+ await get('current').events.change();
+ get('lighthouse').files=[{size:100,text:async()=>JSON.stringify(lh())}];
+ await get('lighthouse').events.change();
+ assert.match(get('repeat-coverage').textContent,/Métricas de búsqueda: 1 URL/);
+ assert.match(get('repeat-coverage').textContent,/laboratorio: 1 · Campo: No medido/);
+ assert.match(get('repeat-rows').textContent,/Sin verificar/);
+});
