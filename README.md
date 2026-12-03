@@ -2,9 +2,13 @@
 
 Proyecto independiente para convertir resultados de auditorías SEO en un grafo explicable: qué pasó, en qué URL, qué evidencia lo respalda y cómo comprobar la corrección. El grafo no es un modelo neuronal entrenado.
 
-## Cómo probar el prototipo 0.2
+## Cómo abrir la candidata 0.3
 
 Descargá [`index.html`](index.html) y abrilo en un navegador. No requiere dependencias o servidor. El ejemplo inicial es simulado. Probá **Simular corrección** y **Simular corrida parcial** o importá los JSON de [`examples/`](examples/). Los botones **Abrir auditoría VICS** y **Abrir auditoría Portfolio** muestran muestras reales de solo lectura. [Resultados y límites](docs/validacion.md). Ejecutá `node --test tests/atlas.test.mjs` para repetir las comprobaciones. También se puede importar un JSON guardado de la demo del SEO Auditor con su fecha, sin activar conexiones. [Formato Atlas JSON v1](docs/atlas-json-v1.md).
+
+### Agrupación y seguimiento
+
+Cada tarjeta reúne hallazgos de la misma regla (o del mismo cruce), con recuento de URL y evidencia desglosada. Las fichas separan lo observado, lo que falta medir y cómo comprobarlo. El seguimiento manual permite guardar estado y nota durante la sesión y exportarlos a JSON por alcance. Para volver a verlos, cargá un informe del mismo alcance e importá el seguimiento. **Las pruebas de esta candidata están aplazadas.** [Guía y límites](docs/uso.md).
 
 ## Estado inicial
 
