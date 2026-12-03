@@ -38,3 +38,16 @@ test('una exportación sin fecha no inventa cuándo se midió',()=>assert.throws
 test('no se muestra diagnóstico de CTR o LCP sin datos',()=>{const {engine}=app();assert.equal(engine.actions(vics).filter(a=>!a.rule).length,0);});
 test('controles de interfaz y evidencia real',()=>{const {get}=app();get('vics').events.click();assert.match(get('actions').textContent,/Botones principales/);assert.match(get('scopeNotes').textContent,/429/);assert.equal(get('actions').children.length,3);assert.match(get('geo').textContent,/No medido/);get('portfolio').events.click();assert.match(get('actions').textContent,/Contenido principal incrustado/);get('compareDemo').events.click();assert.match(get('history').textContent,/Resuelto/);get('partialDemo').events.click();assert.match(get('history').textContent,/Sin verificar/);});
 test('la interfaz importa el JSON del motor con fecha separada',async()=>{const {get}=app();get('reportDate').value='2026-12-02';get('current').files=[{size:4200,text:async()=>JSON.stringify(api)}];await get('current').events.change();assert.match(get('status').textContent,/parcial/);assert.match(get('history').textContent,/ONP-005/);});
+
+test('el adaptador mantiene el alcance y el objetivo de Google Sites',()=>{
+ const {engine,adaptSeoReport}=app();
+ const make=(n,date,url)=>adaptSeoReport({...api,url:'https://sites.google.com/view/'+n+'/home',pages:[{url:url??'https://sites.google.com/view/'+n+'/home',title:n}],issues:[]},date);
+ const a=make('uno','2026-12-01'),b=make('uno','2026-12-02'),c=make('dos','2026-12-02');
+ assert.equal(a.scope,'https://sites.google.com/view/uno/');assert.equal(a.target,'https://sites.google.com/view/uno/home');
+ assert.equal(engine.compare(a,b).length,0);assert.throws(()=>engine.compare(a,c),/alcance/);
+ assert.throws(()=>engine.validate(make('uno','2026-12-02','https://sites.google.com/view/unomas/home')),/Página inválida/);
+});
+test('el adaptador conserva cifras y advertencias de cobertura',()=>{
+ const {adaptSeoReport}=app();const report=adaptSeoReport({...api,errors:[{code:'upstream_parse_failed'}]},'2026-12-02');
+ assert.match(report.notes.join(' '),/HTML analizados: 5/);assert.match(report.notes.join(' '),/upstream_parse_failed/);
+});
