@@ -2,13 +2,13 @@
 
 Proyecto independiente para convertir resultados de auditorías SEO en un grafo explicable: qué pasó, en qué URL, qué evidencia lo respalda y cómo comprobar la corrección. El grafo no es un modelo neuronal entrenado.
 
-## Cómo probar el prototipo 0.1
+## Cómo probar el prototipo 0.2
 
-Descargá [`index.html`](index.html) y abrilo en un navegador. No requiere dependencias o servidor. El ejemplo inicial es simulado. Probá **Simular corrección** y **Simular corrida parcial** o importá los JSON de [`examples/`](examples/). También se puede importar un JSON guardado de la demo del SEO Auditor con su fecha, sin activar conexiones. [Formato Atlas JSON v1](docs/atlas-json-v1.md).
+Descargá [`index.html`](index.html) y abrilo en un navegador. No requiere dependencias o servidor. El ejemplo inicial es simulado. Probá **Simular corrección** y **Simular corrida parcial** o importá los JSON de [`examples/`](examples/). Los botones **Abrir auditoría VICS** y **Abrir auditoría Portfolio** muestran muestras reales de solo lectura. [Resultados y límites](docs/validacion.md). Ejecutá `node --test tests/atlas.test.mjs` para repetir las comprobaciones. También se puede importar un JSON guardado de la demo del SEO Auditor con su fecha, sin activar conexiones. [Formato Atlas JSON v1](docs/atlas-json-v1.md).
 
 ## Estado inicial
 
-- Roadmap 1.0 aprobado. Prototipo independiente con tres cruces, histórico e importación local. Falta validación en navegador con salida real y en un sitio autorizado.
+- Roadmap 1.0 aprobado. Prototipo independiente con tres cruces, histórico e importación local. La importación ya se comprobó con una respuesta real del Auditor para VICS. Falta aceptación visual del Atlas y métricas reales de las fuentes no medidas.
 - Línea base del motor externo: [263 pruebas aprobadas y 24/24 hallazgos esperados](https://github.com/UsuarioComun94/seo.auditor/actions/runs/47005567360). No acredita una integración con el Atlas.
 - El portfolio y el [repositorio original](https://github.com/UsuarioComun94/seo.auditor) quedan fuera del alcance de edición.
 
