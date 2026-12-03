@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "site": "https://vicsolutions.us",
+  "scope": "https://vicsolutions.us/",
+  "date": "2026-12-02",
+  "complete": false,
+  "pages": [
+    {
+      "url": "https://vicsolutions.us/",
+      "title": "Vics Solutions",
+      "checked": [
+        "ATLAS-CTA-EXTERNAL",
+        "ONP-003",
+        "ONP-005",
+        "ATLAS-TITLE-DUP"
+      ]
+    },
+    {
+      "url": "https://vicsolutions.us/en/",
+      "title": "Vics Solutions",
+      "checked": [
+        "ATLAS-CTA-EXTERNAL",
+        "ONP-003",
+        "ONP-005",
+        "ATLAS-TITLE-DUP",
+        "ATLAS-PARTIAL-TRANSLATION"
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "url": "https://vicsolutions.us/en/",
+      "rule": "ATLAS-CTA-EXTERNAL",
+      "label": "Botones principales apuntan a la plantilla",
+      "category": "conversion",
+      "severity": "high",
+      "evidence": "Tres botones del carrusel principal apuntan a https://themexriver.com/wp/aitechfy/contact-us/. No se siguió el enlace ni se enviaron datos.",
+      "recommendation": "Sustituí cada enlace por el destino de contacto correcto de VICS y comprobá ambos idiomas. Es un problema de navegación, no un diagnóstico de ranking.",
+      "source": "DOM público de la portada inglesa"
+    },
+    {
+      "url": "https://vicsolutions.us/",
+      "rule": "ATLAS-CTA-EXTERNAL",
+      "label": "Botones principales apuntan a la plantilla",
+      "category": "conversion",
+      "severity": "high",
+      "evidence": "Tres botones del carrusel principal apuntan a https://themexriver.com/wp/aitechfy/contact-us/. No se siguió el enlace ni se enviaron datos.",
+      "recommendation": "Sustituí cada enlace por el destino de contacto correcto de VICS y comprobá ambos idiomas. Es un problema de navegación, no un diagnóstico de ranking.",
+      "source": "DOM público de la portada española"
+    },
+    {
+      "url": "https://vicsolutions.us/",
+      "rule": "ONP-003",
+      "label": "Sin meta descripción en la portada",
+      "category": "onpage",
+      "severity": "low",
+      "evidence": "No encontré meta[name=description] en el DOM de la portada.",
+      "recommendation": "Escribí una descripción específica para este idioma. Google puede elegir un fragmento distinto.",
+      "source": "DOM público de la portada española"
+    },
+    {
+      "url": "https://vicsolutions.us/",
+      "rule": "ONP-005",
+      "label": "Siete H1 en la portada",
+      "category": "onpage",
+      "severity": "low",
+      "evidence": "El DOM expone siete etiquetas H1, incluyendo las diapositivas y varios títulos de sección.",
+      "recommendation": "Revisá la jerarquía editorial y elegí un encabezado principal que describa la propuesta. No implica por sí solo una penalización.",
+      "source": "DOM público de la portada española"
+    },
+    {
+      "url": "https://vicsolutions.us/en/",
+      "rule": "ONP-003",
+      "label": "Sin meta descripción en la portada",
+      "category": "onpage",
+      "severity": "low",
+      "evidence": "No encontré meta[name=description] en el DOM de la portada.",
+      "recommendation": "Escribí una descripción específica para este idioma. Google puede elegir un fragmento distinto.",
+      "source": "DOM público de la portada inglesa"
+    },
+    {
+      "url": "https://vicsolutions.us/en/",
+      "rule": "ONP-005",
+      "label": "Siete H1 en la portada",
+      "category": "onpage",
+      "severity": "low",
+      "evidence": "El DOM expone siete etiquetas H1, incluyendo las diapositivas y varios títulos de sección.",
+      "recommendation": "Revisá la jerarquía editorial y elegí un encabezado principal que describa la propuesta. No implica por sí solo una penalización.",
+      "source": "DOM público de la portada inglesa"
+    },
+    {
+      "url": "https://vicsolutions.us/en/",
+      "rule": "ATLAS-TITLE-DUP",
+      "label": "Título de página idéntico en ambos idiomas",
+      "category": "onpage",
+      "severity": "low",
+      "evidence": "Las portadas española e inglesa tienen exactamente el mismo título HTML: «Vics Solutions». Sus canonical apuntan a sus respectivas URLs y ambas declaran hreflang ES/EN.",
+      "recommendation": "Conservá los canonical y los pares hreflang. Usá títulos descriptivos propios de cada idioma y volvé a verificar las dos portadas.",
+      "source": "DOM público de las dos portadas"
+    },
+    {
+      "url": "https://vicsolutions.us/en/",
+      "rule": "ATLAS-PARTIAL-TRANSLATION",
+      "label": "Texto en español en la página inglesa",
+      "category": "onpage",
+      "severity": "medium",
+      "evidence": "La portada /en/ conserva texto español en el bloque de planes, por ejemplo en la descripción del plan Starter.",
+      "recommendation": "Completá la traducción de componentes y verificá encabezado, tarjetas y botones en /en/.",
+      "source": "Contenido visible de /en/"
+    }
+  ],
+  "geo": [
+    {
+      "signal": "access",
+      "status": "observed",
+      "platform": "Reglas públicas de rastreo",
+      "date": "2026-12-02",
+      "source": "https://vicsolutions.us/robots.txt",
+      "evidence": "La regla general excluye /wp-admin/ y no excluye las dos portadas de la muestra. No prueba rastreo, indexación ni citas de ningún buscador."
+    }
+  ],
+  "notes": [
+    "Ambas portadas tienen canonical propio y señalan las variantes ES/EN mediante hreflang.",
+    "La fuente pública de rendimiento respondió HTTP 429; no se registraron métricas de PageSpeed ni CrUX.",
+    "No se midieron impresiones de Search Console, citas generativas ni conversiones."
+  ]
+}
