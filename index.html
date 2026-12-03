@@ -7,7 +7,7 @@
 <body><main>
 <header><span class="kicker">SEO / GEO INTELLIGENCE · PROTOTIPO 0.1</span><h1>Neural Atlas</h1><p class="lead">Explorá qué datos sostienen cada hallazgo y cómo volver a comprobarlo.</p></header>
 <div class="bar"><button id="demo" type="button">Cargar ejemplo</button><button id="compareDemo" type="button">Simular corrección</button><button id="partialDemo" type="button">Simular corrida parcial</button></div>
-<div class="files"><label>Informe actual · Atlas JSON v1<input id="current" type="file" accept=".json,application/json"></label><label>Informe anterior · opcional<input id="previous" type="file" accept=".json,application/json"></label></div>
+<div class="files"><label>Informe actual · Atlas JSON o SEO Auditor<input id="current" type="file" accept=".json,application/json"></label><label>Informe anterior · opcional<input id="previous" type="file" accept=".json,application/json"></label><label>Fecha del JSON del Auditor<input id="reportDate" type="date"></label><label>Fecha del JSON anterior del Auditor<input id="prevReportDate" type="date"></label></div>
 <p id="status" role="status" aria-live="polite"></p>
 <section aria-labelledby="routes-title"><h2 id="routes-title">Explorá los cruces</h2><div id="routes" class="routes"></div><div id="routeDetail" class="panel" aria-live="polite"></div></section>
 <section><h2>Próximas acciones</h2><div id="actions"></div><details id="all" hidden><summary>Ver acciones restantes</summary><div id="extra"></div></details></section>
@@ -72,6 +72,22 @@ function atlas(){
   }
   return {validate,compare,actions};
 }
+function adaptSeoReport(data,date){
+  if(data.engine?.name!=="seo-auditor"||typeof data.engine.commit!=="string"||data.coverage?.sample_only!==true||!Array.isArray(data.pages)||!Array.isArray(data.issues))throw Error("No es una respuesta reconocida del Auditor.");
+  if(data.pages.length>100||data.issues.length>500)throw Error("La muestra excede el alcance del adaptador.");
+  if(!date)throw Error("Indicá la fecha de la auditoría en el campo correspondiente.");
+  function parse(s){const u=new URL(s);if(!["https:","http:"].includes(u.protocol)||u.username||u.password)throw Error("URL inválida en el informe del Auditor.");u.hash="";return u;}
+  const site=parse(data.url).origin,pages=new Map(),grouped=new Map(),source="SEO Auditor · muestra limitada · "+data.engine.commit.slice(0,12);
+  const url=s=>{const u=parse(s);if(u.origin!==site)throw Error("El informe incluye una URL de otro origen.");return u.href};
+  for(const p of data.pages){const a=url(p.url);pages.set(a,{url:a,checked:[],title:typeof p.title==="string"?p.title:""});}
+  for(const f of data.issues){
+    const a=url(f.url);if(!pages.has(a))pages.set(a,{url:a,checked:[]});
+    const key=JSON.stringify([a,f.rule_id]);const detail=[f.detail,f.target?"Destino: "+f.target:""].filter(Boolean).join(" · ")||f.name||"La API reportó la regla sin un detalle adicional.";
+    if(grouped.has(key)){const i=grouped.get(key);const parts=i.evidence.split("\n");if(!parts.includes(detail))i.evidence=parts.concat(detail).join("\n");}
+    else grouped.set(key,{rule:f.rule_id,url:a,category:f.category,severity:f.severity,evidence:detail,recommendation:f.recommendation,source});
+  }
+  return {version:1,date,site,complete:false,pages:[...pages.values()],issues:[...grouped.values()],geo:[]};
+}
 const engine=atlas(), base={"version":1,"site":"https://atlas.example","date":"2026-12-01","complete":true,"pages":[{"url":"https://atlas.example/guia","checked":["TECH-005"],"title":"Guía","search":{"source":"Search Console simulada","impressions":640,"clicks":8,"from":"2026-11-01","to":"2026-11-30"},"speed":{"source":"PageSpeed simulado","kind":"lab","lcp_ms":4700,"date":"2026-12-01"}}],"issues":[{"rule":"TECH-005","category":"technical","severity":"high","url":"https://atlas.example/guia","evidence":"La URL está en el sitemap y declara noindex.","recommendation":"Confirmá si esta página debe ser indexable antes de cambiar la directiva o el sitemap.","source":"Rastreo simulado"}],"geo":[{"signal":"access","status":"observed","platform":"Buscador de ejemplo","source":"robots.txt simulado","date":"2026-12-01","evidence":"No se detectó un bloqueo para el agente de búsqueda en esta URL de ejemplo."}]}, fixed={"version":1,"site":"https://atlas.example","date":"2026-12-02","complete":true,"pages":[{"url":"https://atlas.example/guia","checked":["TECH-005"],"title":"Guía","search":{"source":"Search Console simulada","impressions":640,"clicks":8,"from":"2026-11-01","to":"2026-11-30"},"speed":{"source":"PageSpeed simulado","kind":"lab","lcp_ms":4700,"date":"2026-12-01"}}],"issues":[],"geo":[{"signal":"access","status":"observed","platform":"Buscador de ejemplo","source":"robots.txt simulado","date":"2026-12-01","evidence":"No se detectó un bloqueo para el agente de búsqueda en esta URL de ejemplo."}]};
 const get=id=>document.getElementById(id), add=(p,t,v,c)=>{const n=document.createElement(t); if(v!=null)n.textContent=v;if(c)n.className=c;p.append(n);return n};
 const routes=[
@@ -102,7 +118,7 @@ function draw(){
 }
 function apply(a,b,demo){engine.compare(b,a);now=engine.validate(a);prev=b;sample=demo;draw()}
 function demos(current,previous){epoch++;get("current").value="";get("previous").value="";apply(current,previous,true)}
-async function read(input){const file=input.files[0];if(!file)return null;if(file.size>2_000_000)throw Error("Usá un JSON de hasta 2 MB.");return engine.validate(JSON.parse(await file.text()))}
+async function read(input){const file=input.files[0];if(!file)return null;if(file.size>2_000_000)throw Error("Usá un JSON de hasta 2 MB.");const json=JSON.parse(await file.text());return engine.validate(json?.version===1?json:adaptSeoReport(json,input===get("previous")?get("prevReportDate").value:get("reportDate").value));}
 async function imports(){const n=++epoch;try {const [a,b]=await Promise.all([read(get("current")),read(get("previous"))]);if(n!==epoch)return;if(!a){now=prev=null;sample=false;draw();return}apply(a,b,false)}catch(e){if(n!==epoch)return;now=prev=null;sample=false;draw();get("status").textContent="No se pudo cargar el informe: "+e.message}}
-get("demo").addEventListener("click",()=>demos(base,null));get("compareDemo").addEventListener("click",()=>demos(fixed,base));get("partialDemo").addEventListener("click",()=>demos({...fixed,complete:false},base));get("current").addEventListener("change",imports);get("previous").addEventListener("change",imports);demos(base,null);
+get("demo").addEventListener("click",()=>demos(base,null));get("compareDemo").addEventListener("click",()=>demos(fixed,base));get("partialDemo").addEventListener("click",()=>demos({...fixed,complete:false},base));get("current").addEventListener("change",imports);get("previous").addEventListener("change",imports);get("reportDate").addEventListener("change",imports);get("prevReportDate").addEventListener("change",imports);demos(base,null);
 </script></body></html>
