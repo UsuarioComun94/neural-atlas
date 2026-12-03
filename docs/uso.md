@@ -1,4 +1,4 @@
-# Uso y alcance de Neural Atlas 0.2
+# Uso y alcance de Neural Atlas 0.3
 
 El Atlas interpreta informes; no rastrea sitios ni escribe en el Auditor o en el portfolio. Abrí `index.html` desde una copia local del repositorio. Los informes se leen en el navegador; la app no los envía ni conserva entre sesiones.
 
@@ -19,8 +19,18 @@ Los botones VICS y Portfolio cargan las respectivas muestras registradas; no dis
 - **GEO:** acceso técnico, mención y cita con enlace son observaciones distintas. No extrapoles una muestra ni declares presencia cuando faltan mediciones.
 - **Privacidad:** para datos de propiedades privadas, usá archivos locales autorizados. No subas a GitHub credenciales ni datos de clientes.
 
+## Seguimiento de acciones
+
+1. Cargá un informe. Las tarjetas agrupan hallazgos de una misma regla o de un mismo cruce. **Ver evidencia por URL** despliega cada observación.
+2. Elegí **Pendiente**, **Corregida · falta verificar** o **Verificada manualmente**. Para la última, anotá qué comprobaste. El estado manual no marca un hallazgo como resuelto en el histórico de auditoría.
+3. Usá **Guardar seguimiento** por tarjeta y luego **Exportar seguimiento JSON**. El archivo no incluye el informe de auditoría. Guardalo fuera del repositorio si tiene notas privadas. El navegador no lo conserva al cerrar si no lo exportás.
+4. Para recuperar el seguimiento, abrí un informe del mismo sitio y alcance e importá el JSON. La importación no reemplaza notas ya guardadas ni borradores de esa sesión. Puedes ver acciones sin hallazgos en los informes cargados dentro de la sección de seguimientos.
+
+En cada cruce, **Qué observamos** indica evidencia, **Qué sigue sin saberse** separa límites e hipótesis, y **Cómo comprobarlo** muestra el siguiente paso.
+
 ## Registro de cambios de la candidata
 
 - **0.1:** tres cruces, priorización básica, comparación e importación local.
 - **0.2:** muestras de VICS y Portfolio; cobertura del mini auditor visible; aislamiento por ruta del historial en Google Sites; pruebas reproducibles preparadas.
+- **0.3:** agrupación, fichas explicativas y seguimiento local implementados. Sin pruebas nuevas ejecutadas.
 - **1.0:** no publicada. Las verificaciones finales siguen aplazadas. Consultá el [roadmap](../ROADMAP.md) y el [registro de validación](validacion.md).
