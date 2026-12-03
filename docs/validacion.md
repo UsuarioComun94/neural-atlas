@@ -14,6 +14,9 @@ Fecha local del relevamiento: 2026-12-02 (Argentina). Sitios autorizados: [VICS 
 
 No se cambiaron URLs, contenido ni etiquetas en producción. El antes/después usa datos de prueba; no demuestra que se corrigió ninguno de los sitios reales. También se contrastaron el HTML y el sitemap del fixture upstream en el commit e611c2b: la misma comprobación puntual confirmó que el conflicto desaparece al quitar noindex en una copia local. No es una repetición del rastreo completo.
 
+### Revisión editorial adicional en VICS
+Los dos artículos enlazados en la portada muestran cabeceras con teléfonos de contacto distintos del contacto principal de la home. Unificar destino de contacto y eliminar texto residual de plantilla es una prioridad de conversión, no un hallazgo de ranking. Fuentes: [artículo de IA](https://vicsolutions.us/elementor-2378/) y [artículo de automatización](https://vicsolutions.us/que-es-la-automatizacion-empresarial/). No se llamó ni se enviaron formularios.
+
 ## Cierre pendiente de 1.0
 - Aceptación del Atlas en un navegador real: ejemplos, importación y navegación móvil/teclado.
 - Confirmar los cruces con métricas reales autorizadas de Search Console y, donde exista cobertura, PageSpeed/CrUX. Si no se consiguen, documentar su alcance explícitamente antes de cerrar.
