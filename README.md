@@ -2,9 +2,13 @@
 
 Proyecto independiente para convertir resultados de auditorías SEO en un grafo explicable: qué pasó, en qué URL, qué evidencia lo respalda y cómo comprobar la corrección. El grafo no es un modelo neuronal entrenado.
 
+## Cómo probar el prototipo 0.1
+
+Descargá [`index.html`](index.html) y abrilo en un navegador. No requiere dependencias o servidor. El ejemplo inicial es simulado. Probá **Simular corrección** y **Simular corrida parcial** o importá los JSON de [`examples/`](examples/). También se puede importar un JSON guardado de la demo del SEO Auditor con su fecha, sin activar conexiones. [Formato Atlas JSON v1](docs/atlas-json-v1.md).
+
 ## Estado inicial
 
-- Roadmap 1.0 aprobado; implementación independiente pendiente.
+- Roadmap 1.0 aprobado. Prototipo independiente con tres cruces, histórico e importación local. Falta validación en navegador con salida real y en un sitio autorizado.
 - Línea base del motor externo: [263 pruebas aprobadas y 24/24 hallazgos esperados](https://github.com/UsuarioComun94/seo.auditor/actions/runs/47005567360). No acredita una integración con el Atlas.
 - El portfolio y el [repositorio original](https://github.com/UsuarioComun94/seo.auditor) quedan fuera del alcance de edición.
 
@@ -22,9 +26,9 @@ Prueba de cierre: detectar de forma reproducible un conflicto de sitemap/noindex
 
 ## Integración futura (no activa)
 
-El Atlas será consumidor; no hará crawling ni escribirá en el SEO Auditor. Primero trabajará con un JSON local de ejemplo. Un adaptador optativo podrá importar la salida del motor o la API limitada, sin compartir credenciales ni cambios entre repositorios.
+El Atlas será consumidor; no hará crawling ni escribirá en el SEO Auditor. Ya abre un JSON local y admite el formato de la API limitada mediante un adaptador. La conexión directa y el adaptador del Auditor completo siguen pendientes; no se comparten credenciales ni cambios entre repositorios.
 
-- Normalizar cada hallazgo a `rule_id`, `category`, `severity`, `url`, `evidence` y `recommendation`; guardar origen, cobertura y versión de contrato por corrida.
+- Normalizar cada hallazgo a `rule` (ID de regla), `category`, `severity`, `url`, `evidence` y `recommendation`; guardar origen, cobertura y versión de contrato por corrida.
 - Distinguir `observed`, `not_measured` y `not_applicable`. No tratar ausencia de evidencia, errores del proveedor o una auditoría parcial como cero.
 - Primer mapeo: `TECH-005` → Sitemap + Noindex. Los datos de indexación o impresiones se anexan solo si existe una fuente autorizada para esa URL.
 - Integraciones privadas desactivadas por defecto. No versionar datos reales, tokens ni exportaciones de clientes. El sitio publicado no se modifica.
